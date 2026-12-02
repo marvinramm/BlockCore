@@ -820,7 +820,7 @@
 	"POPUP_CHANGE_PASSWORD": "change password ...",
 	"POPUP_CONTINUE": "continue anyway",
 	"POPUP_ROBOT_SYSTEM": "System",
-	"POPUP_RUN_NOTIFICATION": "To be able to transfer your program to your robot / microcontroller, connect it to the Open Roberta Lab. How to do this is explained in our <a href='https://wiki.open-roberta.org' target='_blank'>Open Roberta Wiki</a> under »Set Up«.",
+	"POPUP_RUN_NOTIFICATION": "To transfer your program, connect the Arduino with a USB cable and choose its port under »robot → connect«. With a single Arduino attached, it is selected automatically.",
 	"BUTTON_DO_SHARE": "Share",
 	"BUTTON_DO_UPLOAD_GALLERY": "Upload »$« to the gallery",
 	"BUTTON_EMPTY_LIST": "Empty list",

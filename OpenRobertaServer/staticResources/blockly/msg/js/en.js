@@ -1464,7 +1464,7 @@ Blockly.Msg.POPUP_ROBOT_STATE_DISCONNECTED = "disconnected";
 Blockly.Msg.POPUP_ROBOT_STATE_WAIT = "wait";
 Blockly.Msg.POPUP_ROBOT_SYSTEM = "System";
 Blockly.Msg.POPUP_ROBOT_WAIT = "Waiting time";
-Blockly.Msg.POPUP_RUN_NOTIFICATION = "To be able to transfer your program to your robot / microcontroller, connect it to the Open Roberta Lab. How to do this is explained in our <a href='https://wiki.open-roberta.org' target='_blank'>Open Roberta Wiki</a> under »Set Up«.";
+Blockly.Msg.POPUP_RUN_NOTIFICATION = "To transfer your program, connect the Arduino with a USB cable and choose its port under »robot → connect«. With a single Arduino attached, it is selected automatically.";
 Blockly.Msg.POPUP_SCANNED_ROBOTS = "found robots";
 Blockly.Msg.POPUP_STARTUP_COOKIES = "We use cookies to personalise content and to analyse our traffic.";
 Blockly.Msg.POPUP_STARTUP_HELP = "Do you need help?";

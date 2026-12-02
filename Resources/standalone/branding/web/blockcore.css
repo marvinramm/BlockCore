@@ -120,6 +120,17 @@ li:has(> #menuRobotInfo),
 }
 #blockcoreUpdate .bc-update-close:hover { color: #333; }
 
+/* note of the lab, e.g. "connect the Arduino" when ▶ is pressed without a port: a card like the BlockCore notes instead of the yellow box */
+#releaseInfo {
+    left: auto; right: 16px; bottom: 16px; width: 380px; max-width: calc(100vw - 32px); z-index: 4000;
+    background: #fff; color: #333; border: 0; border-left: 4px solid #e0a800; border-radius: 10px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); padding: 12px 36px 12px 14px; font-size: 14px;
+}
+#releaseInfo #releaseInfoTitle { font-size: 15px; font-weight: 600; margin: 0 0 4px; color: inherit; }
+#releaseInfo > span { padding-right: 0; color: inherit; }
+#releaseInfo a { color: #7a8f0c; }
+#releaseInfo > .no-button { top: 8px; right: 8px; }
+
 /* program workspace: the BlockCore logo as a faint watermark instead of the Arduino boards */
 #blocklyDiv {
     background-color: #fff !important; background-image: url(/blockcore/workspace-bg.svg) !important; background-repeat: no-repeat !important;
@@ -323,6 +334,8 @@ html[data-bc-theme="dark"] #blockcoreUpload .bc-text { color: var(--bc-fg); }
 html[data-bc-theme="dark"] #blockcoreUpload .bc-bar, html[data-bc-theme="dark"] #blockcoreUpdate .bc-update-bar { background: #353c45; }
 html[data-bc-theme="dark"] #blockcoreUpdate .bc-update-link { color: #15181c; background: var(--bc-accent); }
 html[data-bc-theme="dark"] #blockcoreUpdate .bc-update-close { color: var(--bc-muted); }
+html[data-bc-theme="dark"] #releaseInfo { background: var(--bc-panel-2); color: var(--bc-fg); border-left-color: #f0c000; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6); }
+html[data-bc-theme="dark"] #releaseInfo a { color: var(--bc-accent); }
 html[data-bc-theme="dark"] .pace { filter: none; }
 
 /* the notch of the toolbox categories is drawn in the toolbox colour (Blockly: #eee) */
