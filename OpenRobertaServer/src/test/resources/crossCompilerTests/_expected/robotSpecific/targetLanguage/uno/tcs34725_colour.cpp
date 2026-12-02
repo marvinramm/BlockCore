@@ -12,12 +12,19 @@ int _echo_U = A1;
 TCS34725 _tcs34725_F(2.0, 12.0);
 double _getUltrasonicDistance(int trigger, int echo)
 {
+    unsigned long _start = millis();
+    while ( digitalRead(echo) == HIGH && millis() - _start < 60UL ) {
+    }
     digitalWrite(trigger, LOW);
     delayMicroseconds(2);
     digitalWrite(trigger, HIGH);
     delayMicroseconds(10);
     digitalWrite(trigger, LOW);
-    return pulseIn(echo, HIGH, 30000UL) * 0.03432/2;
+    unsigned long _duration = pulseIn(echo, HIGH, 30000UL);
+    if ( _duration == 0 ) {
+        return 400;
+    }
+    return _duration * 0.03432/2;
 }
 
 void setup()

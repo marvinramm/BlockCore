@@ -127,7 +127,7 @@ Free pins with the shield: **2, 13, A0–A3** (A4 / A5 for the colour sensor). T
 | Upload failed | Right COM port selected? Is another program (e.g. the Arduino IDE) using the port? Press ▶ again. |
 | Configuration error at A4 / A5 | Another part uses A4 / A5 – move it to A0–A3. |
 | Colour sensor always says black or grey | Calibrate (see above), about 1 cm distance, the LED on the sensor must be on. |
-| Ultrasonic sensor always shows 0 | Trig and echo swapped? VCC on 5V? On the shield's servo connectors SER1 is pin 10 and SERVO_2 is pin 9. |
+| Ultrasonic sensor always shows 400 | 400 cm means "no echo". Trig and echo swapped? VCC on 5V? On the shield's servo connectors SER1 is pin 10 and SERVO_2 is pin 9. |
 | BlockCore window does not open | Open <http://127.0.0.1:1999> in your browser. |
 | Other errors | `%LOCALAPPDATA%\BlockCore\logs\server.log` tells what happened. |
 

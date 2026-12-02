@@ -240,6 +240,16 @@ public abstract class CommonArduinoCppVisitor extends NepoArduinoCppVisitor impl
         this.src.add("{");
         incrIndentation();
         nlIndent();
+        // If nothing reflects the sound, the HC-SR04 keeps its echo HIGH for about 38 ms (some modules longer). That is longer than the
+        // timeout, so pulseIn returned 0 and "nothing in front" looked like "0 cm": "if distance < 5 then stop" stopped all the time.
+        // Therefore: wait (at most 60 ms) until the echo of the last measurement is over, otherwise the module ignores the new trigger,
+        // and return 400 cm (the maximal range) if no echo arrives.
+        this.src.add("unsigned long _start = millis();");
+        nlIndent();
+        this.src.add("while ( digitalRead(echo) == HIGH && millis() - _start < 60UL ) {");
+        nlIndent();
+        this.src.add("}");
+        nlIndent();
         // trigger pulse of 10 microseconds (data sheet of the HC-SR04). A trigger of 10 milliseconds, as used before, misses the echo of many
         // modules: they start measuring with the rising edge, the echo is over before pulseIn starts, and pulseIn waits 1 s and returns 0.
         // The timeout of 30 ms covers the maximal range of about 5 m.
@@ -253,7 +263,17 @@ public abstract class CommonArduinoCppVisitor extends NepoArduinoCppVisitor impl
         nlIndent();
         this.src.add("digitalWrite(trigger, LOW);");
         nlIndent();
-        this.src.add("return pulseIn(echo, HIGH, 30000UL) * 0.03432/2;");
+        this.src.add("unsigned long _duration = pulseIn(echo, HIGH, 30000UL);");
+        nlIndent();
+        this.src.add("if ( _duration == 0 ) {");
+        incrIndentation();
+        nlIndent();
+        this.src.add("return 400;");
+        decrIndentation();
+        nlIndent();
+        this.src.add("}");
+        nlIndent();
+        this.src.add("return _duration * 0.03432/2;");
         decrIndentation();
         nlIndent();
         this.src.add("}");
