@@ -55,6 +55,7 @@ stage_server_and_frontend() {
     cp "$SCRIPT_DIR"/branding/web/*.js "$SCRIPT_DIR"/branding/web/blockcore.css "$SCRIPT_DIR"/branding/web/icon-*.png "$SCRIPT_DIR"/branding/web/*.svg "$web/blockcore/"
     cp "$SCRIPT_DIR/branding/web/manifest.webapp.json" "$web/manifest.webapp.json"
     python3 "$SCRIPT_DIR/branding/modules/generate.py" "$web/blockcore/modules"
+    python3 "$SCRIPT_DIR/branding/examples/generate.py" "$web/blockcore/examples"
     printf '{"version":"%s"}\n' "$VERSION" > "$web/blockcore/version.json"
     # the licences, linked from the settings dialog (works offline; .txt: shown as text by the browser; ASCII only, no charset is sent)
     cp "$REPO_DIR/THIRD-PARTY-NOTICES.md" "$web/blockcore/THIRD-PARTY-NOTICES.txt"

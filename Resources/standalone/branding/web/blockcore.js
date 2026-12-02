@@ -18,8 +18,6 @@
         ['de', 'Deutsch'],
         ['en', 'English']
     ];
-    var RELEASES_API = 'https://api.github.com/repos/marvinramm/BlockCore/releases/latest';
-    var ALL_RELEASES_API = 'https://api.github.com/repos/marvinramm/BlockCore/releases?per_page=20';
     var LOCAL_ACCOUNT = 'blockcore';
     var LOCAL_PASSWORD = 'blockcore-local';
     var TEXT = {
@@ -412,43 +410,31 @@
         if (!current || !window.fetch || !settings.checkUpdates) {
             return;
         }
-        try {
-            // once per start of BlockCore, not after every F5 (the window keeps its session storage until it is closed)
-            if (sessionStorage.getItem('blockcore.updateChecked') === 'yes') {
-                return;
-            }
-            sessionStorage.setItem('blockcore.updateChecked', 'yes');
-        } catch (e) {
-            // no session storage: check anyway
-        }
-        var controller = window.AbortController ? new AbortController() : null;
-        var timeout = setTimeout(function () {
-            if (controller) {
-                controller.abort();
-            }
-        }, 8000);
-        var beta = settings.updateChannel === 'beta';
-        fetch(beta ? ALL_RELEASES_API : RELEASES_API, { cache: 'no-store', signal: controller ? controller.signal : undefined, headers: { Accept: 'application/vnd.github+json' } })
+        // the server asks GitHub (release feed, no limit of 60 requests per hour like the GitHub API) and keeps the answer for a while
+        var channel = settings.updateChannel === 'beta' ? 'beta' : 'stable';
+        fetch('/rest/local/update/latest?channel=' + channel, { cache: 'no-store' })
             .then(function (response) {
                 return response.ok ? response.json() : null;
             })
             .then(function (answer) {
-                clearTimeout(timeout);
-                // stable: the latest release (GitHub leaves pre-releases out); beta: the newest of all releases
-                var best = null;
-                (Array.isArray(answer) ? answer : answer ? [answer] : []).forEach(function (release) {
-                    var version = !release.draft && parseVersion(release.tag_name);
-                    if (version && (!best || isNewer(version, best.version))) {
-                        best = { version: version, release: release };
-                    }
-                });
-                if (best && isNewer(best.version, current)) {
-                    showUpdate(G, versionText(best.version), best.release.html_url);
+                var best = answer && answer.ok && parseVersion(answer.version);
+                if (!best || !isNewer(best, current)) {
+                    return; // up to date, or GitHub not reachable: say nothing
                 }
+                // once per start of BlockCore (identified by the start time of the server), not after every F5
+                var key = answer.started + ' ' + versionText(best);
+                try {
+                    if (sessionStorage.getItem('blockcore.updateShown') === key) {
+                        return;
+                    }
+                    sessionStorage.setItem('blockcore.updateShown', key);
+                } catch (e) {
+                    // no session storage: show it
+                }
+                showUpdate(G, versionText(best), answer.url);
             })
             .catch(function () {
-                // offline or GitHub not reachable: say nothing
-                clearTimeout(timeout);
+                // server without update check (development): say nothing
             });
     }
 
@@ -595,13 +581,15 @@
      * elements (redo of a new block, undo of a deleted block), which were silently ignored: wrap them into instances.
      */
     function patchUndoXml() {
-        var Xml = window.Blockly && window.Blockly.Xml;
+        var B = window.Blockly;
+        var Xml = B && B.Xml;
         if (!Xml || Xml.domToWorkspace.blockcorePatched) {
             return;
         }
+        patchClearForUndo();
         var original = Xml.domToWorkspace;
         var patched = function (xml, workspace) {
-            if (xml && xml.childNodes && !(xml instanceof window.Blockly.Workspace)) {
+            if (xml && xml.childNodes && !(xml instanceof B.Workspace)) {
                 Array.prototype.slice.call(xml.childNodes).forEach(function (node) {
                     var name = String(node.nodeName || '').toLowerCase();
                     if (name === 'block' || name === 'shadow') {
@@ -613,10 +601,71 @@
                     }
                 });
             }
-            return original.apply(this, arguments);
+            // old Blockly versions took (workspace, xml)
+            var target = xml instanceof B.Workspace ? xml : workspace;
+            var load = target && target.blockcoreLoad;
+            if (load) {
+                target.blockcoreLoad = null;
+            }
+            var result = original.apply(this, arguments);
+            if (load) {
+                forgetLoad(target, load);
+            }
+            return result;
         };
         patched.blockcorePatched = true;
         Xml.domToWorkspace = patched;
+    }
+
+    /*
+     * The lab draws a workspace again after many actions: after ▶ (the program comes back from the server), after switching the language,
+     * when a program or a configuration is opened. It clears the workspace and loads the XML, and Blockly recorded that as "delete every
+     * block, create every block": Ctrl+Z after ▶ made the whole program disappear, the next Ctrl+Z brought it back. Loading is no edit, so
+     * its events are taken out of the history again. If the same blocks were drawn again (same ids), the history before stays usable;
+     * after another program was loaded it is cleared.
+     */
+    function blockIds(workspace) {
+        return workspace.getAllBlocks().map(function (block) {
+            return block.id;
+        }).sort().join(' ');
+    }
+
+    function patchClearForUndo() {
+        var B = window.Blockly;
+        if (!B.Workspace || B.Workspace.prototype.clear.blockcorePatched) {
+            return;
+        }
+        var originalClear = B.Workspace.prototype.clear;
+        var patchedClear = function () {
+            var workspace = this;
+            if (workspace.undoStack_ && !workspace.isFlyout && B.Events.recordUndo && B.Events.isEnabled() && !workspace.blockcoreLoad) {
+                var load = { undo: workspace.undoStack_.length, redo: workspace.redoStack_.slice(), ids: blockIds(workspace) };
+                workspace.blockcoreLoad = load;
+                // cleared without loading anything (e.g. a new program): take the events of clearing out, too
+                setTimeout(function () {
+                    if (workspace.blockcoreLoad === load) {
+                        workspace.blockcoreLoad = null;
+                        forgetLoad(workspace, load);
+                    }
+                }, 0);
+            }
+            return originalClear.apply(this, arguments);
+        };
+        patchedClear.blockcorePatched = true;
+        B.Workspace.prototype.clear = patchedClear;
+    }
+
+    function forgetLoad(workspace, load) {
+        // Blockly fires its events a moment later (setTimeout 0): wait for them, then cut them off the history
+        setTimeout(function () {
+            if (blockIds(workspace) === load.ids) {
+                workspace.undoStack_.length = Math.min(load.undo, workspace.undoStack_.length);
+                workspace.redoStack_.length = 0;
+                Array.prototype.push.apply(workspace.redoStack_, load.redo);
+            } else {
+                workspace.clearUndo();
+            }
+        }, 0);
     }
 
     /*
@@ -626,6 +675,19 @@
      */
     function setupUndoRedo() {
         patchUndoXml();
+        // the program and the configuration of the start were loaded before: nothing to undo yet
+        setTimeout(function () {
+            try {
+                var G = window.require('guiState.controller');
+                [G.getBlocklyWorkspace(), G.getBricklyWorkspace()].forEach(function (workspace) {
+                    if (workspace && workspace.clearUndo) {
+                        workspace.clearUndo();
+                    }
+                });
+            } catch (e) {
+                // the lab is still starting
+            }
+        }, 0);
         function isTyping(target) {
             if (!target || !target.closest) {
                 return false;
@@ -743,8 +805,322 @@
     (function waitForBlockly() {
         if (!patchModuleBlocks()) {
             setTimeout(waitForBlockly, 15);
+            return;
         }
+        // as early as possible: loading a program must not end up in the undo history (see patchClearForUndo)
+        patchUndoXml();
     })();
+
+    /* ------------------------------------------------------------------ clean up (edit menu) */
+
+    var EXTRA_TEXT = {
+        de: {
+            cleanUp: 'Aufräumen', examples: 'Beispiele', examplesTitle: 'Beispiele: Sensoren testen',
+            examplesIntro: 'Jedes Beispiel liest einen Sensor aus und zeigt seine Werte zweimal pro Sekunde im seriellen Monitor: ' +
+                'Beispiel öffnen, ▶ drücken, dann Roboter → Serieller Monitor. Die Pins passen zum Uno und Nano, auch mit dem Motor-Shield.',
+            open: 'Öffnen', replace: 'Ersetzen?', replaceHint: 'Dein Programm ist nicht gespeichert. Noch einmal klicken, um es zu ersetzen.',
+            close: 'Schließen', loaded: 'Beispiel geladen: ▶ drücken, dann Roboter → Serieller Monitor', loadFailed: 'Die Beispiele konnten nicht geladen werden.'
+        },
+        en: {
+            cleanUp: 'Clean up', examples: 'Examples', examplesTitle: 'Examples: test the sensors',
+            examplesIntro: 'Every example reads one sensor and shows its values twice per second in the serial monitor: ' +
+                'open the example, press ▶, then robot → Serial Monitor. The pins fit the Uno and Nano, also with the motor shield.',
+            open: 'Open', replace: 'Replace?', replaceHint: 'Your program is not saved. Click again to replace it.',
+            close: 'Close', loaded: 'Example loaded: press ▶, then robot → Serial Monitor', loadFailed: 'The examples could not be loaded.'
+        }
+    };
+
+    function extraText(G) {
+        return EXTRA_TEXT[language(G)] || EXTRA_TEXT.en;
+    }
+
+    function isProgramView() {
+        var configuration = document.getElementById('bricklyDiv');
+        return !(configuration && configuration.offsetParent !== null);
+    }
+
+    /*
+     * arranges the blocks: in the program the start block top left, below it the own procedures, then loose blocks; in the robot
+     * configuration the board first and the parts in columns next to it. One Ctrl+Z undoes it.
+     */
+    function cleanUp(G) {
+        var B = window.Blockly;
+        var program = isProgramView();
+        var ws = program ? G.getBlocklyWorkspace() : G.getBricklyWorkspace();
+        if (!ws || !B) {
+            return;
+        }
+        var tops = ws.getTopBlocks(true);
+        if (!tops.length) {
+            return;
+        }
+        var GAP = 40;
+        function size(block) {
+            // the drawn size counts: the board of the configuration is a picture that Blockly does not know as part of the block (20 x 28)
+            var hw = block.getHeightWidth();
+            var box = { width: 0, height: 0 };
+            try {
+                box = block.getSvgRoot().getBBox();
+            } catch (e) {
+                // not drawn
+            }
+            return { width: Math.max(hw.width, box.width), height: Math.max(hw.height, box.height) };
+        }
+        function place(block, x, y) {
+            var xy = block.getRelativeToSurfaceXY();
+            block.moveBy(x - xy.x, y - xy.y);
+        }
+        function column(blocks, x, y, maxHeight) {
+            // stacks the blocks; a new column starts when maxHeight is reached
+            var top = y;
+            var width = 0;
+            blocks.forEach(function (block) {
+                var s = size(block);
+                if (maxHeight && y > top && y + s.height > top + maxHeight) {
+                    x += width + GAP;
+                    y = top;
+                    width = 0;
+                }
+                place(block, x, y);
+                y += s.height + GAP;
+                width = Math.max(width, s.width);
+            });
+            return { right: x + width, bottom: y };
+        }
+        B.Events.setGroup(true);
+        try {
+            if (program) {
+                var start = tops.filter(function (block) {
+                    return /^robControls_start/.test(block.type);
+                })[0] || tops[0];
+                var procedures = tops.filter(function (block) {
+                    return block !== start && /Procedures_def/.test(block.type);
+                });
+                var loose = tops.filter(function (block) {
+                    return block !== start && procedures.indexOf(block) < 0;
+                });
+                // one column (also in a narrow window everything is reached by scrolling down): main program, procedures, loose blocks
+                place(start, GAP, GAP);
+                var next = column(procedures, GAP, GAP + size(start).height + 2 * GAP, 0).bottom;
+                column(loose, GAP, next + (procedures.length ? GAP : 0), 0);
+            } else {
+                var board = tops.filter(function (block) {
+                    return block.type === 'robConf_robot';
+                })[0];
+                var parts = tops.filter(function (block) {
+                    return block !== board;
+                });
+                var x = GAP;
+                var height = 0;
+                if (board) {
+                    place(board, GAP, GAP);
+                    x = GAP + size(board).width + 2 * GAP;
+                    height = size(board).height;
+                }
+                column(parts, x, GAP, Math.max(height, 420));
+            }
+        } finally {
+            B.Events.setGroup(false);
+        }
+        // show the top left corner: the first block a little away from the edge. Blockly updates the size of the content a moment later.
+        setTimeout(function () {
+            try {
+                if (ws.resizeContents) {
+                    ws.resizeContents();
+                }
+                // like Blockly itself when the workspace is dragged (scrollbar.set() counts in pixels of the scrollbar)
+                var metrics = ws.getMetrics();
+                var margin = GAP * ws.scale - GAP / 2;
+                ws.scrollX = -margin;
+                ws.scrollY = -margin;
+                ws.translate(ws.scrollX + metrics.absoluteLeft, ws.scrollY + metrics.absoluteTop);
+                if (ws.scrollbar) {
+                    ws.scrollbar.resize();
+                }
+            } catch (e) {
+                // scrolling is a nicety
+            }
+        }, 50);
+    }
+
+    function addCleanUpMenu(G) {
+        ['#head-navigation-program-edit', '#head-navigation-configuration-edit'].forEach(function (selector) {
+            var menu = document.querySelector(selector + ' .dropdown-menu');
+            if (!menu || menu.querySelector('.blockcore-cleanup-item')) {
+                return;
+            }
+            var item = document.createElement('li');
+            item.className = 'blockcore-cleanup-item';
+            item.innerHTML = '<a class="dropdown-item" href="#"><span class="typcn typcn-flow-children"></span><span class="bc-cleanup-label"></span></a>';
+            item.querySelector('a').addEventListener('click', function (event) {
+                event.preventDefault();
+                cleanUp(G);
+            });
+            // before the settings (added later) at the end of the menu
+            menu.appendChild(item);
+        });
+    }
+
+    /* ------------------------------------------------------------------ examples */
+
+    var examples = null;
+
+    function loadExampleList(callback) {
+        if (examples) {
+            callback(examples);
+            return;
+        }
+        fetch('/blockcore/examples/index.json', { cache: 'no-store' })
+            .then(function (response) {
+                return response.ok ? response.json() : null;
+            })
+            .then(function (list) {
+                examples = Array.isArray(list) ? list : null;
+                callback(examples);
+            })
+            .catch(function () {
+                callback(null);
+            });
+    }
+
+    function addExamplesMenu(G) {
+        var robotMenu = document.getElementById('head-navigation-robot');
+        if (!robotMenu || document.getElementById('head-navigation-examples')) {
+            return;
+        }
+        var item = document.createElement('li');
+        item.className = 'nav-item notStart';
+        item.id = 'head-navigation-examples';
+        item.innerHTML = '<a class="nav-link" href="#" id="menuBlockcoreExamples"><span class="head-navi-icons typcn typcn-document-text"></span>' +
+            '<span class="bc-examples-label"></span></a>';
+        item.querySelector('a').addEventListener('click', function (event) {
+            event.preventDefault();
+            openExamples(G);
+        });
+        robotMenu.parentNode.insertBefore(item, robotMenu.nextSibling);
+    }
+
+    function updateExtraMenuText(G) {
+        var t = extraText(G);
+        Array.prototype.forEach.call(document.querySelectorAll('.bc-cleanup-label'), function (label) {
+            label.textContent = ' ' + t.cleanUp;
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.bc-examples-label'), function (label) {
+            label.textContent = ' ' + t.examples;
+        });
+    }
+
+    function openExamples(G) {
+        var t = extraText(G);
+        var lang = language(G) === 'de' ? 'de' : 'en';
+        var old = document.getElementById('bcExamples');
+        if (old) {
+            old.parentNode.removeChild(old);
+        }
+        var overlay = document.createElement('div');
+        overlay.id = 'bcExamples';
+        overlay.innerHTML =
+            '<div class="bc-dialog" role="dialog" aria-modal="true" aria-labelledby="bcExamplesTitle">' +
+            '<div class="bc-dialog-head"><h2 id="bcExamplesTitle"></h2><button type="button" class="bc-x" data-close></button></div>' +
+            '<div class="bc-dialog-body"><p class="bc-intro"></p><ul class="bc-examples"></ul></div></div>';
+        overlay.querySelector('h2').textContent = t.examplesTitle;
+        overlay.querySelector('.bc-x').setAttribute('aria-label', t.close);
+        overlay.querySelector('.bc-x').innerHTML = '&times;';
+        overlay.querySelector('.bc-intro').textContent = t.examplesIntro;
+        var list = overlay.querySelector('.bc-examples');
+        document.body.appendChild(overlay);
+        function close() {
+            document.removeEventListener('keydown', onKey, true);
+            overlay.classList.remove('bc-open');
+            setTimeout(function () {
+                if (overlay.parentNode) {
+                    overlay.parentNode.removeChild(overlay);
+                }
+            }, 200);
+        }
+        function onKey(event) {
+            if (event.key === 'Escape') {
+                event.stopPropagation();
+                close();
+            }
+        }
+        document.addEventListener('keydown', onKey, true);
+        overlay.addEventListener('click', function (event) {
+            if (event.target === overlay || event.target.closest('[data-close]')) {
+                close();
+            }
+        });
+        loadExampleList(function (entries) {
+            if (!entries) {
+                list.innerHTML = '<li class="bc-muted"></li>';
+                list.firstChild.textContent = t.loadFailed;
+                return;
+            }
+            entries.forEach(function (example) {
+                var li = document.createElement('li');
+                li.innerHTML = '<div><strong></strong><span class="bc-muted"></span></div><button type="button" class="bc-btn bc-primary"></button>';
+                li.querySelector('strong').textContent = example.title[lang] || example.title.en;
+                li.querySelector('.bc-muted').textContent = example.wiring[lang] || example.wiring.en;
+                var button = li.querySelector('button');
+                button.textContent = t.open;
+                button.addEventListener('click', function () {
+                    var unsaved = false;
+                    try {
+                        unsaved = typeof G.isProgramSaved === 'function' && !G.isProgramSaved() && G.getBlocklyWorkspace().getAllBlocks().length > 2;
+                    } catch (e) {
+                        unsaved = false;
+                    }
+                    if (unsaved && !button.classList.contains('bc-confirm')) {
+                        button.classList.add('bc-confirm');
+                        button.textContent = t.replace;
+                        button.title = t.replaceHint;
+                        return;
+                    }
+                    openExample(G, example, lang, close);
+                });
+                list.appendChild(li);
+            });
+        });
+        setTimeout(function () {
+            overlay.classList.add('bc-open');
+        }, 10);
+    }
+
+    function openExample(G, example, lang, close) {
+        var t = extraText(G);
+        fetch('/blockcore/examples/' + encodeURIComponent(example.file[lang] || example.file.en), { cache: 'no-store' })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error(String(response.status));
+                }
+                return response.text();
+            })
+            .then(function (xml) {
+                modules(['import.controller', 'message'], function (IMPORT, MSG) {
+                    var name = 'Test_' + example.id;
+                    IMPORT.loadProgramFromXML(name, xml);
+                    close();
+                    // the lab names an imported program "NEPOprog": give it the name of the example as soon as it is shown
+                    var tries = 0;
+                    (function rename() {
+                        var ws = G.getBlocklyWorkspace();
+                        if (ws && ws.getBlockById(example.id + '-1')) {
+                            if (typeof G.setProgramName === 'function') {
+                                G.setProgramName(name);
+                            }
+                            MSG.displayMessage(t.loaded, 'TOAST', '');
+                        } else if (++tries < 50) {
+                            setTimeout(rename, 100);
+                        }
+                    })();
+                });
+            })
+            .catch(function () {
+                modules(['message'], function (MSG) {
+                    MSG.displayMessage(t.loadFailed, 'POPUP', '');
+                });
+            });
+    }
 
     /* ------------------------------------------------------------------ settings */
 
@@ -1025,11 +1401,15 @@
     }
 
     function setupSettings(G) {
+        addCleanUpMenu(G);
+        addExamplesMenu(G);
         addSettingsMenu(G);
+        updateExtraMenuText(G);
         applySettings();
         // the menu texts follow the language; a new program workspace gets the block size once (zooming by hand stays possible)
         setInterval(function () {
             updateSettingsMenuText(G);
+            updateExtraMenuText(G);
             applyBlockScale(false);
         }, 1500);
         if (window.matchMedia) {

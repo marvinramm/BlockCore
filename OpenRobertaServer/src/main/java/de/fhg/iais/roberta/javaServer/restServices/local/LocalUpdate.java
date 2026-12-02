@@ -13,10 +13,13 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,13 +37,41 @@ import org.slf4j.LoggerFactory;
 final class LocalUpdate {
     static final int EXIT_CODE_UPDATE = 42;
     private static final Logger LOG = LoggerFactory.getLogger(LocalUpdate.class);
-    private static final String LATEST_RELEASE = "https://api.github.com/repos/marvinramm/BlockCore/releases/latest";
-    private static final String ALL_RELEASES = "https://api.github.com/repos/marvinramm/BlockCore/releases?per_page=20";
+    /**
+     * The releases are read from the release feed, not from the GitHub API: without login the API answers only 60 requests per hour and
+     * internet connection. A class room with many computers behind one connection uses that up quickly, and the update check failed silently.
+     */
+    private static final String RELEASES_FEED = "https://github.com/marvinramm/BlockCore/releases.atom";
+    private static final String RELEASE_PAGE = "https://github.com/marvinramm/BlockCore/releases/tag/";
     private static final String DOWNLOAD_PREFIX = "https://github.com/marvinramm/BlockCore/releases/download/";
+    private static final Pattern RELEASE_TAG = Pattern.compile("/marvinramm/BlockCore/releases/tag/([0-9A-Za-z.\\-]+)\"");
     private static final String INSTALLER = "BlockCore-Setup.exe";
     private static final String PENDING_FILE = "pending.txt";
     private static final Pattern VERSION = Pattern.compile("^v?(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.]+))?$");
     private static final Pattern VERSION_JSON = Pattern.compile("\"version\"\\s*:\\s*\"([^\"]*)\"");
+    /** a found release is reused for 30 minutes (reloading the page does not ask GitHub again), a failed check is repeated after 2 minutes */
+    private static final long CHECK_VALID_MILLIS = 30L * 60 * 1000;
+    private static final long CHECK_RETRY_MILLIS = 2L * 60 * 1000;
+    /** identifies this start of the server: the browser shows the note about an update once per start */
+    private static final long STARTED = System.currentTimeMillis();
+    private static final Object CHECK_LOCK = new Object();
+    private static final Map<Boolean, JSONObject> CHECKED = new HashMap<>();
+    private static final Map<Boolean, Long> CHECKED_AT = new HashMap<>();
+
+    /** a release on GitHub with its installer */
+    private static final class Release {
+        final String tag;
+        final String version;
+        final String installerUrl;
+        final long installerSize;
+
+        Release(String tag, long installerSize) {
+            this.tag = tag;
+            this.version = tag.startsWith("v") ? tag.substring(1) : tag;
+            this.installerUrl = DOWNLOAD_PREFIX + tag + "/" + INSTALLER;
+            this.installerSize = installerSize;
+        }
+    }
 
     enum State {
         IDLE, DOWNLOADING, READY, FAILED
@@ -85,56 +116,98 @@ final class LocalUpdate {
         thread.start();
     }
 
-    private static void download(Path updateDir, Path staticResources, boolean beta) {
-        try {
-            HttpClient client =
-                HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(15)).build();
-            HttpResponse<String> latest =
+    /**
+     * the newest release on GitHub, compared with the installed version: {ok, newer, version, url, installed, started}. "ok" is false if GitHub
+     * could not be reached. The answer is kept for a while (see {@link #CHECK_VALID_MILLIS}).
+     *
+     * @param staticResources directory of the web frontend (it contains the version of this BlockCore)
+     * @param beta true: the newest release including pre-releases, false: the newest stable release
+     */
+    static JSONObject latest(Path staticResources, boolean beta) {
+        synchronized ( CHECK_LOCK ) {
+            long now = System.currentTimeMillis();
+            JSONObject cached = CHECKED.get(beta);
+            Long at = CHECKED_AT.get(beta);
+            if ( cached != null && at != null && now - at < (cached.optBoolean("ok") ? CHECK_VALID_MILLIS : CHECK_RETRY_MILLIS) ) {
+                return new JSONObject(cached.toString());
+            }
+            String installedText = currentVersion(staticResources);
+            JSONObject json = new JSONObject();
+            json.put("started", STARTED);
+            json.put("installed", installedText);
+            json.put("newer", false);
+            try {
+                Release release = findLatest(newClient(), beta);
+                json.put("ok", true);
+                if ( release != null ) {
+                    Object[] installed = parse(installedText);
+                    json.put("version", release.version);
+                    json.put("url", RELEASE_PAGE + release.tag);
+                    json.put("newer", installed != null && compare(parse(release.version), installed) > 0);
+                }
+            } catch ( Exception e ) {
+                LOG.info("update check failed: {}", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+                json.put("ok", false);
+            }
+            CHECKED.put(beta, json);
+            CHECKED_AT.put(beta, now);
+            return new JSONObject(json.toString());
+        }
+    }
+
+    private static HttpClient newClient() {
+        return HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(15)).build();
+    }
+
+    /**
+     * the newest release in the release feed whose installer can be downloaded (GitHub creates the release before the files are uploaded)
+     *
+     * @return the release or null, if there is none
+     */
+    private static Release findLatest(HttpClient client, boolean beta) throws IOException, InterruptedException {
+        HttpResponse<String> feed =
+            client.send(HttpRequest.newBuilder(URI.create(RELEASES_FEED)).timeout(Duration.ofSeconds(20)).build(), HttpResponse.BodyHandlers.ofString());
+        if ( feed.statusCode() != 200 ) {
+            throw new IOException("GitHub answered " + feed.statusCode());
+        }
+        // stable: releases without suffix (the branch next publishes "1.1.20-beta"); beta: all releases
+        List<String> tags = new ArrayList<>();
+        Matcher matcher = RELEASE_TAG.matcher(feed.body());
+        while ( matcher.find() ) {
+            Object[] version = parse(matcher.group(1));
+            if ( version != null && (beta || ((String) version[3]).isEmpty()) && !tags.contains(matcher.group(1)) ) {
+                tags.add(matcher.group(1));
+            }
+        }
+        tags.sort((a, b) -> compare(parse(b), parse(a)));
+        for ( int i = 0; i < tags.size() && i < 3; i++ ) {
+            Release release = new Release(tags.get(i), 0);
+            HttpResponse<Void> installer =
                 client
                     .send(
-                        HttpRequest
-                            .newBuilder(URI.create(beta ? ALL_RELEASES : LATEST_RELEASE))
-                            .header("Accept", "application/vnd.github+json")
-                            .timeout(Duration.ofSeconds(20))
-                            .build(),
-                        HttpResponse.BodyHandlers.ofString());
-            if ( latest.statusCode() != 200 ) {
-                throw new IOException("GitHub answered " + latest.statusCode());
+                        HttpRequest.newBuilder(URI.create(release.installerUrl)).method("HEAD", HttpRequest.BodyPublishers.noBody()).timeout(Duration.ofSeconds(20)).build(),
+                        HttpResponse.BodyHandlers.discarding());
+            if ( installer.statusCode() == 200 ) {
+                return new Release(release.tag, installer.headers().firstValueAsLong("Content-Length").orElse(0));
             }
-            // stable: the latest release (GitHub leaves pre-releases out); beta: the newest of all releases
-            JSONArray releases = beta ? new JSONArray(latest.body()) : new JSONArray().put(new JSONObject(latest.body()));
-            JSONObject release = null;
-            Object[] available = null;
-            for ( int i = 0; i < releases.length(); i++ ) {
-                JSONObject candidate = releases.getJSONObject(i);
-                Object[] version = parse(candidate.optString("tag_name", ""));
-                if ( !candidate.optBoolean("draft") && version != null && (available == null || compare(version, available) > 0) ) {
-                    release = candidate;
-                    available = version;
-                }
+        }
+        return null;
+    }
+
+    private static void download(Path updateDir, Path staticResources, boolean beta) {
+        try {
+            HttpClient client = newClient();
+            Release release = findLatest(client, beta);
+            if ( release == null ) {
+                throw new IOException("no release with an installer found");
             }
             Object[] installed = parse(currentVersion(staticResources));
-            if ( release == null ) {
-                throw new IOException("no release with a version found");
-            }
-            String tag = release.optString("tag_name", "");
-            if ( installed != null && compare(available, installed) <= 0 ) {
+            if ( installed != null && compare(parse(release.version), installed) <= 0 ) {
                 throw new IOException("BlockCore is up to date");
             }
-            String url = null;
-            long size = 0;
-            JSONArray assets = release.optJSONArray("assets");
-            for ( int i = 0; assets != null && i < assets.length(); i++ ) {
-                JSONObject asset = assets.getJSONObject(i);
-                if ( INSTALLER.equals(asset.optString("name")) ) {
-                    url = asset.optString("browser_download_url");
-                    size = asset.optLong("size");
-                }
-            }
-            if ( url == null || !url.startsWith(DOWNLOAD_PREFIX) ) {
-                throw new IOException("the latest release has no installer");
-            }
-            version = tag.startsWith("v") ? tag.substring(1) : tag;
+            String url = release.installerUrl;
+            long size = release.installerSize;
+            version = release.version;
             total = size;
             Files.createDirectories(updateDir);
             Path target = updateDir.resolve("BlockCore-Setup-" + version + ".exe");

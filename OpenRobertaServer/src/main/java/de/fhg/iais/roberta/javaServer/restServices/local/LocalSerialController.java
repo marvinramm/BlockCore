@@ -82,6 +82,23 @@ public class LocalSerialController {
     }
 
     /**
+     * the newest release on GitHub and whether it is newer than this BlockCore (asked by the browser at every start, see {@link LocalUpdate#latest})
+     */
+    @GET
+    @javax.ws.rs.Path("/update/latest")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response latestRelease(@Context HttpServletRequest request, @QueryParam("channel") String channel) {
+        Response rejection = checkAccess(request);
+        if ( rejection != null ) {
+            return rejection;
+        }
+        Path staticResources = LocalUpdate.path(this.serverProperties.getStringProperty("server.staticresources.dir"));
+        JSONObject json = LocalUpdate.latest(staticResources, "beta".equals(channel));
+        json.put("rc", "ok");
+        return Response.ok(json.toString(), MediaType.APPLICATION_JSON).build();
+    }
+
+    /**
      * downloads the installer of the latest release; then the server stops and the launcher installs it (see {@link LocalUpdate})
      */
     @POST

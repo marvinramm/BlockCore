@@ -52,13 +52,26 @@ the blocks, grid, pictures of the parts in the configuration, sounds, the board 
 | **Ctrl + C / Ctrl + V** | copy / paste the selected block |
 | **Del** | delete the selected block |
 
-They work in **PROGRAM** and in **ROBOT CONFIGURATION**; while you type in a field, they change the text instead.
+They work in **PROGRAM** and in **ROBOT CONFIGURATION**; while you type in a field, they change the text instead. Opening a program
+or pressing ▶ is no step of its own: **Ctrl + Z** afterwards undoes your last change, it does not remove the program.
+
+**edit → Clean up** arranges the blocks: the start block top left, your own procedures in a column next to it, loose blocks below it (in
+the robot configuration the board first, the parts next to it). One **Ctrl + Z** puts everything back.
+
+## Examples
+
+**Examples** in the menu bar opens test programs for every sensor: ultrasonic, colour sensor, gyro, joystick, temperature probe, line /
+infrared sensor, button, potentiometer, light, humidity, soil moisture, motion, rain, pulse, RFID and plain pins. Each one contains the
+robot configuration with the pins (shown in the list) and prints all values of the sensor twice per second: open it, press **▶**, then
+**robot → Serial Monitor**. The pins are free on the Uno and Nano with the L293D motor shield. The example replaces the program that is
+open; if it is not saved, BlockCore asks first.
 
 ## Version and updates
 
 The version (e.g. `v1.0.15`) is shown below the BlockCore logo and in **Settings → Apps**. When BlockCore starts, it asks GitHub
-once whether a newer version exists. If so, a small note appears at the bottom right; it closes itself. Without internet nothing is
-shown.
+whether a newer version exists (the release list, which has no limit of requests – also many PCs of a class room behind one internet
+connection get their answer). If so, a small note appears at the bottom right; it closes itself. Without internet nothing is shown. A
+new release is there about 5 minutes after a push, when it has been built.
 
 ![Update note](images/update.jpg)
 
