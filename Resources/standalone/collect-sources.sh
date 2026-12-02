@@ -81,9 +81,38 @@ while read -r name path; do
 done < <(ldd "$AVRDUDE_BIN" | awk '/=> \// { print $1 " " $3 }')
 mapfile -t packages < <(printf '%s\n' "${packages[@]}" | sort -u)
 echo "${packages[*]}"
-(cd "$SRC/ubuntu" && apt-get source --download-only "${packages[@]}" > /dev/null) || { echo "apt-get source failed: are deb-src entries configured?"; exit 12; }
+from_launchpad() { # source=version -> downloads exactly this version of the source package from Launchpad into the current directory
+    python3 - "${1%%=*}" "${1#*=}" <<'PYTHON'
+import json, os, sys, urllib.parse, urllib.request
+name, version = sys.argv[1], sys.argv[2]
+query = urllib.parse.urlencode({'ws.op': 'getPublishedSources', 'source_name': name, 'version': version, 'exact_match': 'true'})
+with urllib.request.urlopen('https://api.launchpad.net/1.0/ubuntu/+archive/primary?' + query, timeout=60) as answer:
+    entries = json.load(answer)['entries']
+if not entries:
+    sys.exit('%s %s is not on Launchpad' % (name, version))
+with urllib.request.urlopen(entries[0]['self_link'] + '?ws.op=sourceFileUrls', timeout=60) as answer:
+    urls = json.load(answer)
+for url in urls:
+    urllib.request.urlretrieve(url, urllib.parse.unquote(url.rsplit('/', 1)[1]))
+PYTHON
+}
+# The binaries in the Linux package are the ones installed on the build machine. If Ubuntu has published an update of a package since that
+# image was built, the archive only offers the new source version and "apt-get source" fails for the installed one (elfutils 0.186-1ubuntu0.1
+# after 0.186-1ubuntu0.2 in November 2026). Launchpad keeps every published version: take exactly the installed version from there.
+launchpad=()
+for package in "${packages[@]}"; do
+    if ! (cd "$SRC/ubuntu" && apt-get source --download-only "$package" > /dev/null 2>&1); then
+        echo "$package: no longer in the archive (superseded by an update), downloading this version from Launchpad"
+        (cd "$SRC/ubuntu" && from_launchpad "$package") || { echo "source package $package not found: are deb-src entries configured?"; exit 12; }
+        launchpad+=("${package%%=*}_")
+    fi
+done
 for file in "$SRC"/ubuntu/*; do
-    printf 'ubuntu/%s\n    from the Ubuntu source package archive (apt-get source)\n    sha256 %s\n' "$(basename "$file")" "$(sha256sum "$file" | cut -d' ' -f1)" >> "$INDEX"
+    from='the Ubuntu source package archive (apt-get source)'
+    for prefix in "${launchpad[@]}"; do
+        [[ "$(basename "$file")" == "$prefix"* ]] && from='Launchpad (https://launchpad.net/ubuntu/+source), the version in the package was superseded by an update'
+    done
+    printf 'ubuntu/%s\n    from %s\n    sha256 %s\n' "$(basename "$file")" "$from" "$(sha256sum "$file" | cut -d' ' -f1)" >> "$INDEX"
 done
 
 echo '== Java libraries (-sources.jar from Maven Central)'
