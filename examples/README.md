@@ -11,6 +11,7 @@ Testprogramme für jeden einzelnen Sensor gibt es direkt in BlockCore: **Beispie
 
 - [Simple line follower (English)](#simple-line-follower-for-the-mibo-robot)
 - [Einfacher Linienfolger (Deutsch)](#einfacher-linienfolger-für-den-mibo-roboter)
+- [Line follower with colour sensor and obstacles / Linienfolger mit Farbsensor und Hindernissen](#line-follower-with-colour-sensor-and-obstacles--linienfolger-mit-farbsensor-und-hindernissen)
 
 ---
 
@@ -188,3 +189,21 @@ fährt der Roboter nach links.
 
 Was ein Sensor meldet, siehst du so: Öffne in BlockCore **Beispiele → Infrarot-Sensor (Linie / Hindernis)**, stell in der
 **ROBOTERKONFIGURATION** den Pin des Sensors ein (A0 … A3), lade es hoch und öffne **Roboter → Serial Monitor** (0 = Linie, 1 = Boden).
+
+---
+
+## Line follower with colour sensor and obstacles / Linienfolger mit Farbsensor und Hindernissen
+
+**File / Datei:** [`MiboRobotLinefollowerPlus.xml`](MiboRobotLinefollowerPlus.xml) – MiBo robot with TCS34725 colour sensor `F`
+(SDA A4, SCL A5) and HC-SR04 ultrasonic sensor `U` (trig 9, echo 10) / MiBo-Roboter mit Farbsensor TCS34725 `F` (SDA A4, SCL A5) und
+Ultraschallsensor HC-SR04 `U` (Trig 9, Echo 10).
+
+- Line following as in the simple version; the inner wheel turns slowly when steering back (`steerSlow`), faster on long straight lines
+  (`speed` up to `maxSpeed`). / Linie folgen wie in der einfachen Version; beim Zurücklenken dreht das innere Rad langsam weiter
+  (`steerSlow`), auf langen Geraden schneller (`speed` bis `maxSpeed`).
+- Red under the colour sensor: stop for 5 s. / Rot unter dem Farbsensor: 5 s anhalten.
+- Obstacle closer than `obstacleCm`: back off, turn right, drive around it in an arc to the left, and at the line turn right until both
+  inner sensors are on it. / Hindernis näher als `obstacleCm`: zurücksetzen, nach rechts drehen, im Bogen links herum fahren und an der
+  Linie nach rechts drehen, bis beide inneren Sensoren auf ihr sind.
+- `LINE` is the value a line sensor reports on the black line (1 or 0, depending on the sensors). / `LINE` ist der Wert, den ein
+  Liniensensor auf der schwarzen Linie meldet (1 oder 0, je nach Sensor).
