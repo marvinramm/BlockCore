@@ -235,12 +235,8 @@ What is different / Was anders ist:
   Linie nach rechts drehen, bis der Roboter längs auf ihr steht. Beide Räder laufen im Bogen deutlich schneller als die Anlaufgrenze der
   Motoren, so wird der Bogen jedes Mal gleich. Der Ultraschallsensor wird nur gelesen, wenn der Roboter mittig auf der Linie fährt (eine
   Messung macht ihn bis zu 30 ms blind).
-- **Sharp corners, also below 90°:** in a corner sharper than 90° the inner sensor has already lost the line when the outer one finds
-  the new one. Only then the robot backs up a bit (`cornerBackMs`) before it turns on the spot; otherwise the turn would miss the new
-  line and the robot would turn all the way round. In normal curves it only brakes briefly, as in the full version. /
-  **Enge Ecken, auch unter 90°:** In einer Ecke unter 90° hat der innere Sensor die Linie schon verloren, wenn der äußere die neue
-  findet. Nur dann setzt der Roboter vor der Drehung ein Stück zurück (`cornerBackMs`); sonst würde die Drehung die neue Linie verpassen
-  und er würde sich ganz umdrehen. In normalen Kurven bremst er nur kurz, wie in der Vollversion.
+- **Sharp corners:** the robot turns on the spot at once, without backing up first. /
+  **Enge Kurven:** Der Roboter dreht sofort auf der Stelle, ohne vorher zurückzusetzen.
 - **Settings at the start / Einstellungen am Anfang:**
 
 | Variable | Value / Wert | Meaning / Bedeutung |
@@ -251,7 +247,6 @@ What is different / Was anders ist:
 | `steerFast` | 45 | steering back: outer wheel / Zurücklenken: äußeres Rad |
 | `steerSlow` | 15 | steering back: inner wheel (higher = smoother, lower = sharper) / Zurücklenken: inneres Rad (höher = ruhiger, niedriger = schärfer) |
 | `obstacleCm` | 5 | distance to an obstacle in cm / Abstand zum Hindernis in cm |
-| `cornerBackMs` | 150 | corner below 90°: back up first (more for very sharp corners) / Ecke unter 90°: erst zurücksetzen (mehr bei sehr spitzen Ecken) |
 | `avoidTurnMs` | 450 | obstacle: turn right on the spot / Hindernis: auf der Stelle nach rechts drehen |
 | `arcInner`, `arcOuter` | 25, 55 | obstacle: arc around it, left / right wheel (closer together = wider arc) / Hindernis: Bogen, linkes / rechtes Rad (näher beieinander = weiterer Bogen) |
 | `rejoinMs` | 60 | obstacle: line found, drive on this long before turning onto it / Hindernis: Linie gefunden, so lange weiterfahren, dann auf die Linie drehen |
