@@ -11,8 +11,6 @@ Testprogramme für jeden einzelnen Sensor gibt es direkt in BlockCore: **Beispie
 
 - [Simple line follower (English)](#simple-line-follower-for-the-mibo-robot)
 - [Einfacher Linienfolger (Deutsch)](#einfacher-linienfolger-für-den-mibo-roboter)
-- [Full version with colour sensor and ultrasonic / Vollversion mit Farb- und Ultraschallsensor](#full-version--vollversion-miborobotlinefollowerxml)
-- [Improved version: smoother, avoids obstacles / Verbesserte Version: ruhiger, weicht Hindernissen aus](#improved-version--verbesserte-version-miborobotlinefollowerplusxml)
 
 ---
 
@@ -87,7 +85,7 @@ A curve is just a speed difference: if the right wheel is faster than the left o
 1. Drive faster: change all 45 to 60. What happens in the curves?
 2. Swap rule 2 and rule 4. Does the robot still manage the sharp curves? Why not?
 3. Finish line: add a rule at the very top – if **all four** sensors see black, `drive 0 / 0`.
-4. Extension: with an ultrasonic sensor (trig 9, echo 10) the robot can stop in front of an obstacle – see the full version below.
+4. Extension: with an ultrasonic sensor (trig 9, echo 10) the robot can stop in front of an obstacle.
 
 ### If something goes wrong
 
@@ -99,8 +97,8 @@ A curve is just a speed difference: if the right wheel is faster than the left o
 | It hardly moves | Battery low or speed too small: charge the battery or use 50–60 instead of 40–45. |
 | It loses the line in curves | Drive slower (35) or make the curves wider. |
 
-To see what the sensors report, copy the procedure `print` from the full version below into your program, call it in the loop and
-open **robot → Serial Monitor**: it shows all four line sensors (0 = line, 1 = floor).
+To see what a sensor reports, open **Examples → Infrared sensor (line / obstacle)** in BlockCore, set its pin in the
+**ROBOT CONFIGURATION** to the pin of the sensor (A0 … A3), upload it and open **robot → Serial Monitor** (0 = line, 1 = floor).
 
 ---
 
@@ -176,7 +174,7 @@ fährt der Roboter nach links.
 1. Schneller fahren: Ändere alle 45 auf 60. Was passiert in den Kurven?
 2. Tausche Regel 2 und Regel 4. Schafft der Roboter die engen Kurven noch? Warum nicht?
 3. Ziellinie: Füge ganz oben eine Regel ein – wenn **alle vier** Sensoren Schwarz sehen, `drive 0 / 0`.
-4. Erweiterung: Mit einem Ultraschallsensor (Trig 9, Echo 10) kann der Roboter vor einem Hindernis anhalten – siehe Vollversion unten.
+4. Erweiterung: Mit einem Ultraschallsensor (Trig 9, Echo 10) kann der Roboter vor einem Hindernis anhalten.
 
 ### Wenn etwas nicht klappt
 
@@ -188,68 +186,5 @@ fährt der Roboter nach links.
 | Er bewegt sich kaum | Akku leer oder Geschwindigkeit zu klein: Akku laden oder 50–60 statt 40–45 nehmen. |
 | Er verliert die Linie in Kurven | Langsamer fahren (35) oder die Kurven weiter machen. |
 
-Was die Sensoren melden, siehst du so: Kopiere die Funktion `print` aus der Vollversion unten in dein Programm, ruf sie in der Schleife
-auf und öffne **Roboter → Serial Monitor**: Sie zeigt alle vier Liniensensoren (0 = Linie, 1 = Boden).
-
----
-
-## Full version / Vollversion: MiboRobotLinefollower.xml
-
-**File / Datei:** [`MiboRobotLinefollower.xml`](MiboRobotLinefollower.xml) – for the MiBo robot with two extensions /
-für den MiBo-Roboter mit zwei Erweiterungen (TCS34725 colour sensor / Farbsensor, HC-SR04 ultrasonic / Ultraschall).
-
-| Part / Teil | Name | Pin |
-|---|---|---|
-| Left motor / Motor links | `ML` | M1 |
-| Right motor / Motor rechts | `MR` | M2 |
-| Line sensors / Liniensensoren | `SL_A`, `SL_I`, `SR_I`, `SR_A` | A0, A1, A2, A3 |
-| Ultrasonic / Ultraschall | `U` | trig 9, echo 10 |
-| TCS34725 colour sensor / Farbsensor | `F` | SDA A4, SCL A5 |
-
-- Both inner sensors on the line: straight on; the longer the line is straight, the faster (40 up to 60, with a timer). /
-  Beide inneren Sensoren auf der Linie: geradeaus; je länger die Linie gerade ist, desto schneller (40 bis 60, mit einem Timer).
-- One inner sensor: steer back. / Ein innerer Sensor: zurücklenken.
-- An outer sensor: sharp turn until the inner sensor finds the line again (at most 2 s). /
-  Ein äußerer Sensor: scharfe Kurve, bis der innere Sensor die Linie wieder findet (höchstens 2 s).
-- Red under the colour sensor: stop for 5 seconds, then drive on. / Rot unter dem Farbsensor: 5 Sekunden anhalten, dann weiterfahren.
-- The procedure `print` (not called in the loop) sends all sensor values to the serial monitor. /
-  Die Funktion `print` (nicht in der Schleife aufgerufen) schickt alle Sensorwerte an den Serial Monitor.
-
----
-
-## Improved version / Verbesserte Version: MiboRobotLinefollowerPlus.xml
-
-**File / Datei:** [`MiboRobotLinefollowerPlus.xml`](MiboRobotLinefollowerPlus.xml) – same robot and wiring as the full version /
-gleicher Roboter und gleiche Anschlüsse wie die Vollversion.
-
-What is different / Was anders ist:
-
-- **Smoother:** when one inner sensor loses the line, the inner wheel keeps turning slowly (`steerSlow` = 15) instead of stopping. The
-  robot steers back without swinging over the middle. /
-  **Ruhiger:** Verliert ein innerer Sensor die Linie, dreht das innere Rad langsam weiter (`steerSlow` = 15) statt anzuhalten. Der
-  Roboter lenkt zurück, ohne über die Mitte hinauszuschwingen.
-- **Obstacles:** closer than `obstacleCm` (5 cm): back off, turn right, drive around the obstacle in an arc to the left, and at the
-  line turn right until the robot points along it. Both wheels of the arc run well above stalling speed, so the arc is the same every
-  time. The ultrasonic sensor is only read while the robot is centred on the line (a measurement makes the robot blind for up to 30 ms). /
-  **Hindernisse:** näher als `obstacleCm` (5 cm): zurücksetzen, nach rechts drehen, im Bogen links um das Hindernis fahren und an der
-  Linie nach rechts drehen, bis der Roboter längs auf ihr steht. Beide Räder laufen im Bogen deutlich schneller als die Anlaufgrenze der
-  Motoren, so wird der Bogen jedes Mal gleich. Der Ultraschallsensor wird nur gelesen, wenn der Roboter mittig auf der Linie fährt (eine
-  Messung macht ihn bis zu 30 ms blind).
-- **Sharp corners:** the robot turns on the spot at once, without backing up first. /
-  **Enge Kurven:** Der Roboter dreht sofort auf der Stelle, ohne vorher zurückzusetzen.
-- **Settings at the start / Einstellungen am Anfang:**
-
-| Variable | Value / Wert | Meaning / Bedeutung |
-|---|---|---|
-| `LINE` | 0 | what a line sensor reports on the black line / was ein Liniensensor auf der schwarzen Linie meldet |
-| `speed` | 40 | speed on the line / Tempo auf der Linie |
-| `maxSpeed` | 60 | speed on long straight lines / Tempo auf langen Geraden |
-| `steerFast` | 45 | steering back: outer wheel / Zurücklenken: äußeres Rad |
-| `steerSlow` | 15 | steering back: inner wheel (higher = smoother, lower = sharper) / Zurücklenken: inneres Rad (höher = ruhiger, niedriger = schärfer) |
-| `obstacleCm` | 5 | distance to an obstacle in cm / Abstand zum Hindernis in cm |
-| `avoidTurnMs` | 450 | obstacle: turn right on the spot / Hindernis: auf der Stelle nach rechts drehen |
-| `arcInner`, `arcOuter` | 25, 55 | obstacle: arc around it, left / right wheel (closer together = wider arc) / Hindernis: Bogen, linkes / rechtes Rad (näher beieinander = weiterer Bogen) |
-| `rejoinMs` | 60 | obstacle: line found, drive on this long before turning onto it / Hindernis: Linie gefunden, so lange weiterfahren, dann auf die Linie drehen |
-
-Red stop and the procedure `print` are the same as in the full version. /
-Rot-Stopp und die Funktion `print` sind wie in der Vollversion.
+Was ein Sensor meldet, siehst du so: Öffne in BlockCore **Beispiele → Infrarot-Sensor (Linie / Hindernis)**, stell in der
+**ROBOTERKONFIGURATION** den Pin des Sensors ein (A0 … A3), lade es hoch und öffne **Roboter → Serial Monitor** (0 = Linie, 1 = Boden).
