@@ -228,10 +228,18 @@ What is different / Was anders ist:
   robot steers back without swinging over the middle. /
   **Ruhiger:** Verliert ein innerer Sensor die Linie, dreht das innere Rad langsam weiter (`steerSlow` = 15) statt anzuhalten. Der
   Roboter lenkt zurück, ohne über die Mitte hinauszuschwingen.
-- **Obstacles:** closer than `obstacleCm` (5 cm): back off, drive around the obstacle in an arc and find the line again. The ultrasonic
-  sensor is only read while the robot is centred on the line (a measurement makes the robot blind for up to 30 ms). /
-  **Hindernisse:** näher als `obstacleCm` (5 cm): zurücksetzen, im Bogen um das Hindernis fahren und die Linie wiederfinden. Der
-  Ultraschallsensor wird nur gelesen, wenn der Roboter mittig auf der Linie fährt (eine Messung macht ihn bis zu 30 ms blind).
+- **Obstacles:** closer than `obstacleCm` (5 cm): back off, turn right, drive around the obstacle in an arc to the left, and at the
+  line turn right until the robot points along it. Both wheels of the arc run well above stalling speed, so the arc is the same every
+  time. The ultrasonic sensor is only read while the robot is centred on the line (a measurement makes the robot blind for up to 30 ms). /
+  **Hindernisse:** näher als `obstacleCm` (5 cm): zurücksetzen, nach rechts drehen, im Bogen links um das Hindernis fahren und an der
+  Linie nach rechts drehen, bis der Roboter längs auf ihr steht. Beide Räder laufen im Bogen deutlich schneller als die Anlaufgrenze der
+  Motoren, so wird der Bogen jedes Mal gleich. Der Ultraschallsensor wird nur gelesen, wenn der Roboter mittig auf der Linie fährt (eine
+  Messung macht ihn bis zu 30 ms blind).
+- **Sharp corners, also below 90°:** the robot first backs up (`cornerBackMs`), then turns on the spot until the inner sensor finds the
+  new line. Without backing up, the turn misses the new line in a corner sharper than 90° and the robot turns all the way round. /
+  **Enge Ecken, auch unter 90°:** Der Roboter setzt erst zurück (`cornerBackMs`) und dreht dann auf der Stelle, bis der innere Sensor
+  die neue Linie findet. Ohne Zurücksetzen verpasst die Drehung in einer Ecke unter 90° die neue Linie und der Roboter dreht sich
+  ganz um.
 - **Settings at the start / Einstellungen am Anfang:**
 
 | Variable | Value / Wert | Meaning / Bedeutung |
@@ -242,6 +250,10 @@ What is different / Was anders ist:
 | `steerFast` | 45 | steering back: outer wheel / Zurücklenken: äußeres Rad |
 | `steerSlow` | 15 | steering back: inner wheel (higher = smoother, lower = sharper) / Zurücklenken: inneres Rad (höher = ruhiger, niedriger = schärfer) |
 | `obstacleCm` | 5 | distance to an obstacle in cm / Abstand zum Hindernis in cm |
+| `cornerBackMs` | 180 | sharp corner: back up first (more for very sharp corners) / enge Ecke: erst zurücksetzen (mehr bei sehr spitzen Ecken) |
+| `avoidTurnMs` | 450 | obstacle: turn right on the spot / Hindernis: auf der Stelle nach rechts drehen |
+| `arcInner`, `arcOuter` | 25, 55 | obstacle: arc around it, left / right wheel (closer together = wider arc) / Hindernis: Bogen, linkes / rechtes Rad (näher beieinander = weiterer Bogen) |
+| `rejoinMs` | 60 | obstacle: line found, drive on this long before turning onto it / Hindernis: Linie gefunden, so lange weiterfahren, dann auf die Linie drehen |
 
-Red stop, sharp turns and the procedure `print` are the same as in the full version. /
-Rot-Stopp, scharfe Kurven und die Funktion `print` sind wie in der Vollversion.
+Red stop and the procedure `print` are the same as in the full version. /
+Rot-Stopp und die Funktion `print` sind wie in der Vollversion.
