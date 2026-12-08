@@ -498,6 +498,7 @@ Blockly.Msg.L293DMOTOR_RUN = "run";  // untranslated
 Blockly.Msg.L293DMOTOR_RUN_TOOLTIP = "Runs an L293D shield motor at a signed speed from -100 to 100 percent. Negative values reverse direction and zero releases the motor.";  // untranslated
 Blockly.Msg.L293DMOTOR_TOOLTIP = "Represents a DC motor connected to port M1, M2, M3 or M4 of an L293D Motor Shield.";  // untranslated
 Blockly.Msg.LOCAL_SERIAL_NO_PORT = "Kein Roboter gefunden. Schließe den Roboter mit einem USB-Kabel an. Wird er weiterhin nicht gefunden, installiere den USB-Treiber (z. B. CH340) für dein Board.";
+Blockly.Msg.LOCAL_SERIAL_CHOOSE_PORT = "COM-Port des Arduinos";
 Blockly.Msg.LOCAL_SERIAL_UPLOADING = "Das Programm wird auf $ übertragen ...";
 Blockly.Msg.LOCAL_SERIAL_UPLOAD_SUCCESS = "Das Programm wurde auf $ übertragen.";
 Blockly.Msg.LOCAL_SERIAL_MONITOR = "Serieller Monitor";

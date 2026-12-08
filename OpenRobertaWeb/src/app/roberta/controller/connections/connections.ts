@@ -116,6 +116,8 @@ class LocalSerialOrTokenConnection extends TokenConnection {
                     return;
                 }
                 this.local = true;
+                // the robot state does not come from the server here: ping only rarely (keeps the session), not every 3 s
+                GUISTATE_C.setPingTime(GUISTATE_C.LONG);
                 this.addSerialMonitorMenu();
                 this.updatePorts(response);
                 this.timerId = window.setInterval(() => this.refreshPorts(), 3000);
@@ -157,6 +159,9 @@ class LocalSerialOrTokenConnection extends TokenConnection {
     }
 
     private refreshPorts(): void {
+        if (document.hidden) {
+            return; // minimized or behind other windows: no need to list the ports (CPU, battery); done again as soon as it is shown
+        }
         $.ajax({ url: LocalSerialOrTokenConnection.PORTS_URL, type: 'GET', dataType: 'json' }).done((response) => this.updatePorts(response));
     }
 

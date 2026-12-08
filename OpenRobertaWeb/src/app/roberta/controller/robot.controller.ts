@@ -263,7 +263,7 @@ function showListModal() {
     UTIL.showSingleListModal(
         function () {
             $('#single-modal-list h3').text(Blockly.Msg['MENU_CONNECT']);
-            $('#single-modal-list label').text(Blockly.Msg['POPUP_VALUE']);
+            $('#single-modal-list label').text(Blockly.Msg['LOCAL_SERIAL_CHOOSE_PORT'] || Blockly.Msg['POPUP_VALUE']);
             // BlockCore: no help link to the Open Roberta wiki (Fraunhofer) in the port dialog
         },
         function () {

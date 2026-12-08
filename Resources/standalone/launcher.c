@@ -33,6 +33,10 @@
 #define _UNICODE
 #endif
 #define WIN32_LEAN_AND_MEAN
+/* Windows 10 or newer (GetTickCount64 and the rest of the API used here) */
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0A00
+#endif
 #include <winsock2.h>
 #include <windows.h>
 #include <shellapi.h>
@@ -229,8 +233,9 @@ static void openInDefaultBrowser(void) {
 }
 
 /*
- * counts the top level browser windows whose title starts with "BlockCore" (the lab and the serial monitor). The browser process cannot
- * be watched: Edge may hand the window over to another of its processes and end the one that was started.
+ * counts the top level browser windows of BlockCore (the lab and the serial monitor): their title starts with "BlockCore", or with the
+ * address of the lab while a page is (re)loading or after it crashed (the browser shows the address then, e.g. after the PC woke up from
+ * sleep). The browser process cannot be watched: Edge may hand the window over to another of its processes and end the one that was started.
  */
 static BOOL CALLBACK countWindow(HWND hwnd, LPARAM counter) {
     wchar_t title[64];
@@ -241,7 +246,8 @@ static BOOL CALLBACK countWindow(HWND hwnd, LPARAM counter) {
     if ( GetClassNameW(hwnd, className, 64) == 0 || wcsncmp(className, L"Chrome_WidgetWin", 16) != 0 ) {
         return TRUE;
     }
-    if ( GetWindowTextW(hwnd, title, 64) > 0 && wcsncmp(title, L"BlockCore", 9) == 0 ) {
+    if ( GetWindowTextW(hwnd, title, 64) > 0
+        && (wcsncmp(title, L"BlockCore", 9) == 0 || wcsncmp(title, L"127.0.0.1:1999", 14) == 0 || wcsncmp(title, L"localhost:1999", 14) == 0) ) {
         (*(int *) counter)++;
     }
     return TRUE;
@@ -717,14 +723,32 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE prev, LPWSTR cmdLine, int show
         }
         DestroyWindow(splash);
         if ( seen ) {
-            /* stop the server when all BlockCore windows are closed (checked every second, 3 s grace for reloads) */
-            while ( missing < 3 ) {
+            /*
+             * stop the server when all BlockCore windows are closed (checked every second, 5 s grace for reloads). After the PC woke up
+             * from sleep (a check came much later than a second) the browser rebuilds its windows and pages, and the title of the lab
+             * window may be missing for a while: then wait up to 60 s. Before, the server was stopped and the window did nothing.
+             */
+            ULONGLONG last = GetTickCount64();
+            ULONGLONG graceUntil = 0;
+            while ( missing < 5 ) {
+                ULONGLONG now;
                 Sleep(1000);
+                now = GetTickCount64();
+                if ( now - last > 5000 ) {
+                    graceUntil = now + 60000;
+                    missing = 0;
+                }
+                last = now;
                 if ( serverWantsUpdate() ) {
                     startUpdate();
                     break;
                 }
-                missing = countBlockCoreWindows() > 0 ? 0 : missing + 1;
+                if ( countBlockCoreWindows() > 0 ) {
+                    missing = 0;
+                    graceUntil = 0;
+                } else if ( now >= graceUntil ) {
+                    missing++;
+                }
             }
         } else {
             MessageBoxW(NULL, L"BlockCore is running (http://127.0.0.1:1999).\n\nClick OK to quit BlockCore.", L"BlockCore",

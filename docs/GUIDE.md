@@ -60,6 +60,8 @@ the robot configuration the board first, the parts next to it). One **Ctrl + Z**
 
 ## Examples
 
+![Examples](images/examples.jpg)
+
 **Examples** in the menu bar opens test programs for every sensor: ultrasonic, colour sensor, gyro, joystick, temperature probe, line /
 infrared sensor, button, potentiometer, light, humidity, soil moisture, motion, rain, pulse, RFID and plain pins. Each one contains the
 robot configuration with the pins (shown in the list) and prints all values of the sensor twice per second: open it, press **▶**, then
@@ -141,6 +143,7 @@ Free pins with the shield: **2, 13, A0–A3** (A4 / A5 for the colour sensor). T
 | Configuration error at A4 / A5 | Another part uses A4 / A5 – move it to A0–A3. |
 | Colour sensor always says black or grey | Calibrate (see above), about 1 cm distance, the LED on the sensor must be on. |
 | Ultrasonic sensor always shows 400 | 400 cm means "no echo". Trig and echo swapped? VCC on 5V? On the shield's servo connectors SER1 is pin 10 and SERVO_2 is pin 9. |
+| "No connection to BlockCore" / nothing happens on a click | The BlockCore server is not running any more (older versions stopped it after the PC slept). Close the window and start BlockCore again; save your work first with *edit → export program*. |
 | BlockCore window does not open | Open <http://127.0.0.1:1999> in your browser. |
 | Other errors | `%LOCALAPPDATA%\BlockCore\logs\server.log` tells what happened. |
 

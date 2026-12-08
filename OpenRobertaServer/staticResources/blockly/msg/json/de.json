@@ -385,6 +385,7 @@
 	"DS18B20_TOOLTIP": "Stellt einen Temperatursensor DS18B20 dar (1-Wire, z. B. der wasserdichte Fühler). Ein Widerstand von 4,7 kΩ von Data nach VCC ist nötig; die meisten Module haben ihn.",
 	"SENSOR_DS18B20_GETSAMPLE_TOOLTIP": "Gibt die Temperatur in °C zurück (-127, wenn kein Sensor gefunden wird). Alle 0,75 s kommt ein neuer Wert.",
 	"LOCAL_SERIAL_NO_PORT": "Kein Roboter gefunden. Schließe den Roboter mit einem USB-Kabel an. Wird er weiterhin nicht gefunden, installiere den USB-Treiber (z. B. CH340) für dein Board.",
+	"LOCAL_SERIAL_CHOOSE_PORT": "COM-Port des Arduinos",
 	"LOCAL_SERIAL_UPLOADING": "Das Programm wird auf $ übertragen ...",
 	"LOCAL_SERIAL_UPLOAD_SUCCESS": "Das Programm wurde auf $ übertragen.",
 	"LOCAL_SERIAL_UPLOAD_ERROR": "Die Übertragung auf $ ist fehlgeschlagen. Ist der richtige Port gewählt und benutzt kein anderes Programm (z. B. die Arduino IDE) den Port? Versuche es noch einmal.",

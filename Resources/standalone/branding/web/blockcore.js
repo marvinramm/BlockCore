@@ -943,21 +943,42 @@
         }, 50);
     }
 
-    function addCleanUpMenu(G) {
+    /* adds an entry (once) to the edit menus of the program and of the robot configuration; its text is set by updateMenuTexts */
+    function addEditMenuItem(className, icon, onClick, divider) {
         ['#head-navigation-program-edit', '#head-navigation-configuration-edit'].forEach(function (selector) {
             var menu = document.querySelector(selector + ' .dropdown-menu');
-            if (!menu || menu.querySelector('.blockcore-cleanup-item')) {
+            if (!menu || menu.querySelector('.' + className)) {
                 return;
             }
+            if (divider) {
+                var line = document.createElement('li');
+                line.innerHTML = '<hr class="dropdown-divider">';
+                menu.appendChild(line);
+            }
             var item = document.createElement('li');
-            item.className = 'blockcore-cleanup-item';
-            item.innerHTML = '<a class="dropdown-item" href="#"><span class="typcn typcn-flow-children"></span><span class="bc-cleanup-label"></span></a>';
+            item.className = className;
+            item.innerHTML = '<a class="dropdown-item" href="#"><span class="typcn ' + icon + '"></span><span class="bc-menu-label"></span></a>';
             item.querySelector('a').addEventListener('click', function (event) {
                 event.preventDefault();
-                cleanUp(G);
+                onClick();
             });
-            // before the settings (added later) at the end of the menu
             menu.appendChild(item);
+        });
+    }
+
+    /* the texts of BlockCore's menu entries follow the language of the lab (written only when they change) */
+    function updateMenuTexts(G) {
+        var texts = {
+            '.blockcore-cleanup-item .bc-menu-label': extraText(G).cleanUp,
+            '.blockcore-settings-item .bc-menu-label': settingsText(G).menu,
+            '.bc-examples-label': extraText(G).examples
+        };
+        Object.keys(texts).forEach(function (selector) {
+            Array.prototype.forEach.call(document.querySelectorAll(selector), function (label) {
+                if (label.textContent !== ' ' + texts[selector]) {
+                    label.textContent = ' ' + texts[selector];
+                }
+            });
         });
     }
 
@@ -1000,35 +1021,28 @@
         robotMenu.parentNode.insertBefore(item, robotMenu.nextSibling);
     }
 
-    function updateExtraMenuText(G) {
-        var t = extraText(G);
-        Array.prototype.forEach.call(document.querySelectorAll('.bc-cleanup-label'), function (label) {
-            label.textContent = ' ' + t.cleanUp;
-        });
-        Array.prototype.forEach.call(document.querySelectorAll('.bc-examples-label'), function (label) {
-            label.textContent = ' ' + t.examples;
-        });
-    }
+    /* ------------------------------------------------------------------ dialogs */
 
-    function openExamples(G) {
-        var t = extraText(G);
-        var lang = language(G) === 'de' ? 'de' : 'en';
-        var old = document.getElementById('bcExamples');
+    /*
+     * opens a dialog (settings, examples): a dimmed background, the dialog fades in. It closes with ×, Escape, a click beside it and
+     * every element with data-close. html is the dialog itself (<div class="bc-dialog">…).
+     */
+    function openDialog(id, html) {
+        var old = document.getElementById(id);
         if (old) {
             old.parentNode.removeChild(old);
         }
         var overlay = document.createElement('div');
-        overlay.id = 'bcExamples';
-        overlay.innerHTML =
-            '<div class="bc-dialog" role="dialog" aria-modal="true" aria-labelledby="bcExamplesTitle">' +
-            '<div class="bc-dialog-head"><h2 id="bcExamplesTitle"></h2><button type="button" class="bc-x" data-close></button></div>' +
-            '<div class="bc-dialog-body"><p class="bc-intro"></p><ul class="bc-examples"></ul></div></div>';
-        overlay.querySelector('h2').textContent = t.examplesTitle;
-        overlay.querySelector('.bc-x').setAttribute('aria-label', t.close);
-        overlay.querySelector('.bc-x').innerHTML = '&times;';
-        overlay.querySelector('.bc-intro').textContent = t.examplesIntro;
-        var list = overlay.querySelector('.bc-examples');
+        overlay.id = id;
+        overlay.className = 'bc-overlay';
+        overlay.innerHTML = html;
         document.body.appendChild(overlay);
+        function onKey(event) {
+            if (event.key === 'Escape') {
+                event.stopPropagation();
+                close();
+            }
+        }
         function close() {
             document.removeEventListener('keydown', onKey, true);
             overlay.classList.remove('bc-open');
@@ -1038,18 +1052,33 @@
                 }
             }, 200);
         }
-        function onKey(event) {
-            if (event.key === 'Escape') {
-                event.stopPropagation();
-                close();
-            }
-        }
         document.addEventListener('keydown', onKey, true);
         overlay.addEventListener('click', function (event) {
             if (event.target === overlay || event.target.closest('[data-close]')) {
                 close();
             }
         });
+        setTimeout(function () {
+            overlay.classList.add('bc-open');
+        }, 10);
+        return { overlay: overlay, close: close };
+    }
+
+    function dialogHead(id, title, closeLabel) {
+        return '<div class="bc-dialog-head"><h2 id="' + id + '">' + title + '</h2>' +
+            '<button type="button" class="bc-x" data-close aria-label="' + closeLabel + '">&times;</button></div>';
+    }
+
+    function openExamples(G) {
+        var t = extraText(G);
+        var lang = language(G) === 'de' ? 'de' : 'en';
+        var dialog = openDialog('bcExamples',
+            '<div class="bc-dialog bc-wide" role="dialog" aria-modal="true" aria-labelledby="bcExamplesTitle">' +
+            dialogHead('bcExamplesTitle', t.examplesTitle, t.close) +
+            '<div class="bc-dialog-body"><p class="bc-intro"></p><ul class="bc-examples"></ul></div></div>');
+        var close = dialog.close;
+        dialog.overlay.querySelector('.bc-intro').textContent = t.examplesIntro;
+        var list = dialog.overlay.querySelector('.bc-examples');
         loadExampleList(function (entries) {
             if (!entries) {
                 list.innerHTML = '<li class="bc-muted"></li>';
@@ -1081,9 +1110,6 @@
                 list.appendChild(li);
             });
         });
-        setTimeout(function () {
-            overlay.classList.add('bc-open');
-        }, 10);
     }
 
     function openExample(G, example, lang, close) {
@@ -1214,50 +1240,17 @@
         return SETTINGS_TEXT[language(G)] || SETTINGS_TEXT.en;
     }
 
-    function addSettingsMenu(G) {
-        ['#head-navigation-program-edit', '#head-navigation-configuration-edit'].forEach(function (selector) {
-            var menu = document.querySelector(selector + ' .dropdown-menu');
-            if (!menu || menu.querySelector('.blockcore-settings-item')) {
-                return;
-            }
-            var divider = document.createElement('li');
-            divider.innerHTML = '<hr class="dropdown-divider">';
-            var item = document.createElement('li');
-            item.className = 'blockcore-settings-item';
-            item.innerHTML = '<a class="dropdown-item" href="#"><span class="typcn typcn-cog-outline"></span><span class="bc-settings-label"></span></a>';
-            item.querySelector('a').addEventListener('click', function (event) {
-                event.preventDefault();
-                openSettings(G);
-            });
-            menu.appendChild(divider);
-            menu.appendChild(item);
-        });
-        updateSettingsMenuText(G);
-    }
-
-    function updateSettingsMenuText(G) {
-        Array.prototype.forEach.call(document.querySelectorAll('.bc-settings-label'), function (label) {
-            label.textContent = ' ' + settingsText(G).menu;
-        });
-    }
-
     function openSettings(G) {
         var t = settingsText(G);
-        var old = document.getElementById('bcSettings');
-        if (old) {
-            old.parentNode.removeChild(old);
-        }
         var boards = BOARDS.map(function (b) {
             return '<option value="' + b[0] + '">' + b[1] + '</option>';
         }).join('');
         var bauds = [300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 74880, 115200, 230400, 250000, 500000, 1000000].map(function (b) {
             return '<option value="' + b + '">' + b + '</option>';
         }).join('');
-        var overlay = document.createElement('div');
-        overlay.id = 'bcSettings';
-        overlay.innerHTML =
+        var overlay = openDialog('bcSettings',
             '<div class="bc-dialog" role="dialog" aria-modal="true" aria-labelledby="bcSettingsTitle">' +
-            '<div class="bc-dialog-head"><h2 id="bcSettingsTitle">' + t.title + '</h2><button type="button" class="bc-x" data-close aria-label="' + t.close + '">&times;</button></div>' +
+            dialogHead('bcSettingsTitle', t.title, t.close) +
             '<div class="bc-dialog-body">' +
             '<section><h3>' + t.appearance + '</h3>' +
             '<div class="bc-row"><span>' + t.theme + '</span><div class="bc-seg" data-setting="theme">' +
@@ -1293,8 +1286,7 @@
             '<p class="bc-muted">' + t.shortcuts + ': ' + t.shortcutsText + '</p></section>' +
             '</div>' +
             '<div class="bc-dialog-foot"><button type="button" class="bc-btn" data-reset>' + t.reset + '</button><button type="button" class="bc-btn bc-primary" data-close>' + t.close + '</button></div>' +
-            '</div>';
-        document.body.appendChild(overlay);
+            '</div>').overlay;
         var version = document.getElementById('blockcoreVersion');
         overlay.querySelector('.bc-version').textContent = 'BlockCore ' + (version ? version.textContent.replace(/^v/, '') : '');
 
@@ -1323,7 +1315,7 @@
                     link.click();
                 }
                 setTimeout(function () {
-                    updateSettingsMenuText(G);
+                    updateMenuTexts(G);
                     openSettings(G); // texts in the new language
                 }, 600);
                 return;
@@ -1334,7 +1326,7 @@
             sync();
             if ((key === 'updateChannel' || key === 'checkUpdates') && value !== false && currentVersion) {
                 try {
-                    sessionStorage.removeItem('blockcore.updateChecked');
+                    sessionStorage.removeItem('blockcore.updateShown');
                 } catch (e) {
                     // ignore
                 }
@@ -1359,26 +1351,7 @@
                 set(key, control.type === 'checkbox' ? control.checked : control.type === 'range' ? Number(control.value) : control.value);
             });
         });
-        function close() {
-            document.removeEventListener('keydown', onKey, true);
-            overlay.classList.remove('bc-open');
-            setTimeout(function () {
-                if (overlay.parentNode) {
-                    overlay.parentNode.removeChild(overlay);
-                }
-            }, 200);
-        }
-        function onKey(event) {
-            if (event.key === 'Escape') {
-                event.stopPropagation();
-                close();
-            }
-        }
-        document.addEventListener('keydown', onKey, true);
         overlay.addEventListener('click', function (event) {
-            if (event.target === overlay || event.target.closest('[data-close]')) {
-                close();
-            }
             if (event.target.closest('[data-reset]')) {
                 settings = loadSettingsFrom({});
                 saveSettings(settings);
@@ -1387,9 +1360,6 @@
             }
         });
         sync();
-        setTimeout(function () {
-            overlay.classList.add('bc-open');
-        }, 10);
     }
 
     function loadSettingsFrom(values) {
@@ -1401,17 +1371,15 @@
     }
 
     function setupSettings(G) {
-        addCleanUpMenu(G);
+        addEditMenuItem('blockcore-cleanup-item', 'typcn-flow-children', function () {
+            cleanUp(G);
+        }, false);
+        addEditMenuItem('blockcore-settings-item', 'typcn-cog-outline', function () {
+            openSettings(G);
+        }, true);
         addExamplesMenu(G);
-        addSettingsMenu(G);
-        updateExtraMenuText(G);
+        updateMenuTexts(G);
         applySettings();
-        // the menu texts follow the language; a new program workspace gets the block size once (zooming by hand stays possible)
-        setInterval(function () {
-            updateSettingsMenuText(G);
-            updateExtraMenuText(G);
-            applyBlockScale(false);
-        }, 1500);
         if (window.matchMedia) {
             window.matchMedia('(prefers-color-scheme: light)').addListener(function () {
                 if (settings.theme === 'system') {
@@ -1451,10 +1419,84 @@
             setupResizeFix();
             setupUndoRedo();
             autoLogin(G, U);
-            // the robot or the language can change elsewhere (e.g. loading a program): keep the check marks right
-            setInterval(function () {
-                markActive(G);
-            }, 1000);
+            setupTick(G);
         });
     });
+
+    /* ------------------------------------------------------------------ once per second, while the window is shown */
+
+    /*
+     * The robot and the language can change elsewhere (loading a program, the lab's own menus): keep the check marks and menu texts
+     * right; a new program workspace gets the block size once (zooming by hand stays possible). Nothing of this is needed while the
+     * window is minimized or covered, so the tick does nothing then (CPU, battery).
+     * A tick that comes much too late means the PC was asleep (or the window was hidden for a long time): then check that the BlockCore
+     * server is still there, also when the window is shown again.
+     */
+    function setupTick(G) {
+        var last = Date.now();
+        setInterval(function () {
+            var now = Date.now();
+            var late = now - last > 15000;
+            last = now;
+            if (document.hidden) {
+                return;
+            }
+            markActive(G);
+            updateMenuTexts(G);
+            applyBlockScale(false);
+            if (late) {
+                checkServer(G);
+            }
+        }, 1000);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                checkServer(G);
+            }
+        });
+    }
+
+    /* ------------------------------------------------------------------ connection to the BlockCore server */
+
+    var LOST_TEXT = {
+        de: { lost: 'Keine Verbindung zu BlockCore. Schließe dieses Fenster und starte BlockCore neu.', retry: 'Erneut versuchen' },
+        en: { lost: 'No connection to BlockCore. Close this window and start BlockCore again.', retry: 'Try again' }
+    };
+
+    /*
+     * Without its server the lab does nothing on a click (upload, save, open). That happened after the PC woke up from sleep, when an
+     * older launcher took the window for closed and stopped the server. Say so, instead of doing nothing.
+     */
+    function checkServer(G) {
+        fetch('/blockcore/version.json', { cache: 'no-store' })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error(String(response.status));
+                }
+                var note = document.getElementById('blockcoreLost');
+                if (note) {
+                    // the server is back (BlockCore was started again): the page belongs to the old server, load it again
+                    location.reload();
+                }
+            })
+            .catch(function () {
+                showConnectionLost(G);
+            });
+    }
+
+    function showConnectionLost(G) {
+        if (document.getElementById('blockcoreLost')) {
+            return;
+        }
+        var t = LOST_TEXT[language(G)] || LOST_TEXT.en;
+        var note = document.createElement('div');
+        note.id = 'blockcoreLost';
+        note.setAttribute('role', 'alert');
+        note.innerHTML = '<span class="bc-lost-icon"></span><span class="bc-lost-text"></span><button type="button" class="bc-lost-retry"></button>';
+        note.querySelector('.bc-lost-text').textContent = t.lost;
+        note.querySelector('.bc-lost-retry').textContent = t.retry;
+        note.querySelector('.bc-lost-retry').addEventListener('click', function () {
+            checkServer(G);
+        });
+        document.body.appendChild(note);
+    }
 })();

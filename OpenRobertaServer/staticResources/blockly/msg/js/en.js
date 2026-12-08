@@ -498,6 +498,7 @@ Blockly.Msg.L293DMOTOR_RUN = "run";
 Blockly.Msg.L293DMOTOR_RUN_TOOLTIP = "Runs an L293D shield motor at a signed speed from -100 to 100 percent. Negative values reverse direction and zero releases the motor.";
 Blockly.Msg.L293DMOTOR_TOOLTIP = "Represents a DC motor connected to port M1, M2, M3 or M4 of an L293D Motor Shield.";
 Blockly.Msg.LOCAL_SERIAL_NO_PORT = "No robot found. Connect the robot with a USB cable. If it is still missing, install the USB driver (e.g. CH340) for your board.";
+Blockly.Msg.LOCAL_SERIAL_CHOOSE_PORT = "COM port of the Arduino";
 Blockly.Msg.LOCAL_SERIAL_UPLOADING = "The program is uploaded to $ ...";
 Blockly.Msg.LOCAL_SERIAL_UPLOAD_SUCCESS = "The program was uploaded to $.";
 Blockly.Msg.LOCAL_SERIAL_MONITOR = "Serial Monitor";

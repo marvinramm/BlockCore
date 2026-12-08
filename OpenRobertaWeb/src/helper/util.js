@@ -379,6 +379,10 @@ function showSingleListModal(customize, onSubmit, onHidden, validator) {
         },
         'sim start clicked'
     );
+    // BlockCore: the texts of the dialog (e.g. "COM port of the Arduino") were never set, the placeholders of index.html were shown
+    if (typeof customize === 'function') {
+        customize();
+    }
     setFocusOnElement($('#singleModalListInput'));
     $('#single-modal-list').modal('show');
 }

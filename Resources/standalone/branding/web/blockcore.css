@@ -169,26 +169,27 @@ html[data-bc-theme="dark"] {
     color-scheme: dark;
 }
 
-/* ---- settings dialog */
-#bcSettings {
+/* ---- dialogs (settings, examples: openDialog in blockcore.js) */
+.bc-overlay {
     position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 16px;
     background: rgba(10, 12, 15, 0.45); opacity: 0; transition: opacity 0.18s;
 }
-#bcSettings.bc-open { opacity: 1; }
-#bcSettings .bc-dialog {
+.bc-overlay.bc-open { opacity: 1; }
+.bc-overlay .bc-dialog {
     width: 560px; max-width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: var(--bc-panel);
     color: var(--bc-fg); border: 1px solid var(--bc-line); border-radius: 14px; box-shadow: 0 24px 60px var(--bc-shadow);
     transform: translateY(12px) scale(0.98); transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1); font-size: 14px;
 }
-#bcSettings.bc-open .bc-dialog { transform: none; }
-#bcSettings .bc-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
-#bcSettings h2 { font-size: 20px; font-weight: 600; margin: 0; }
+.bc-overlay.bc-open .bc-dialog { transform: none; }
+.bc-overlay .bc-dialog.bc-wide { width: 680px; }
+.bc-overlay .bc-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
+.bc-overlay h2 { font-size: 20px; font-weight: 600; margin: 0; }
 #bcSettings h3 {
     font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bc-muted); margin: 0 0 6px;
 }
-#bcSettings .bc-x { border: 0; background: none; color: var(--bc-muted); font-size: 26px; line-height: 1; cursor: pointer; padding: 0 4px; }
-#bcSettings .bc-x:hover { color: var(--bc-fg); }
-#bcSettings .bc-dialog-body { overflow: auto; padding: 4px 20px 8px; }
+.bc-overlay .bc-x { border: 0; background: none; color: var(--bc-muted); font-size: 26px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.bc-overlay .bc-x:hover { color: var(--bc-fg); }
+.bc-overlay .bc-dialog-body { overflow: auto; padding: 4px 20px 8px; }
 #bcSettings section { padding: 12px 0; border-bottom: 1px solid var(--bc-line); }
 #bcSettings section:last-child { border-bottom: 0; }
 #bcSettings .bc-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; margin: 0; cursor: default; }
@@ -219,33 +220,18 @@ html[data-bc-theme="dark"] #bcSettings .bc-seg button.active { color: #15181c; }
 #bcSettings .bc-switch input:checked + i::after { transform: translateX(16px); }
 #bcSettings .bc-switch input:focus-visible + i { outline: 2px solid var(--bc-accent); outline-offset: 2px; }
 #bcSettings .bc-about p { margin: 4px 0; }
-#bcSettings .bc-muted { color: var(--bc-muted); font-size: 13px; }
-#bcSettings a { color: var(--bc-accent); }
+.bc-overlay .bc-muted { color: var(--bc-muted); font-size: 13px; }
+.bc-overlay a { color: var(--bc-accent); }
 #bcSettings .bc-dialog-foot { display: flex; justify-content: space-between; padding: 12px 20px 16px; border-top: 1px solid var(--bc-line); }
-#bcSettings .bc-btn {
+.bc-overlay .bc-btn {
     border: 1px solid var(--bc-line); background: var(--bc-panel-2); color: var(--bc-fg); border-radius: 8px; padding: 7px 16px; cursor: pointer; font: inherit;
 }
-#bcSettings .bc-btn:hover { background: var(--bc-hover); }
-#bcSettings .bc-btn.bc-primary { background: var(--bc-accent); border-color: var(--bc-accent); color: #fff; font-weight: 600; }
-html[data-bc-theme="dark"] #bcSettings .bc-btn.bc-primary { color: #15181c; }
+.bc-overlay .bc-btn:hover { background: var(--bc-hover); }
+.bc-overlay .bc-btn.bc-primary { background: var(--bc-accent); border-color: var(--bc-accent); color: #fff; font-weight: 600; }
+html[data-bc-theme="dark"] .bc-overlay .bc-btn.bc-primary { color: #15181c; }
 
-/* ---- examples dialog (blockcore.js): looks like the settings */
-#bcExamples {
-    position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 16px;
-    background: rgba(10, 12, 15, 0.45); opacity: 0; transition: opacity 0.18s;
-}
-#bcExamples.bc-open { opacity: 1; }
-#bcExamples .bc-dialog {
-    width: 680px; max-width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: var(--bc-panel);
-    color: var(--bc-fg); border: 1px solid var(--bc-line); border-radius: 14px; box-shadow: 0 24px 60px var(--bc-shadow);
-    transform: translateY(12px) scale(0.98); transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1); font-size: 14px;
-}
-#bcExamples.bc-open .bc-dialog { transform: none; }
-#bcExamples .bc-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
-#bcExamples h2 { font-size: 20px; font-weight: 600; margin: 0; }
-#bcExamples .bc-x { border: 0; background: none; color: var(--bc-muted); font-size: 26px; line-height: 1; cursor: pointer; padding: 0 4px; }
-#bcExamples .bc-x:hover { color: var(--bc-fg); }
-#bcExamples .bc-dialog-body { overflow: auto; padding: 0 20px 16px; }
+/* ---- examples dialog */
+#bcExamples .bc-dialog-body { padding: 0 20px 16px; }
 #bcExamples .bc-intro { color: var(--bc-muted); margin: 0 0 10px; }
 #bcExamples .bc-examples { list-style: none; margin: 0; padding: 0; }
 #bcExamples .bc-examples li {
@@ -253,14 +239,26 @@ html[data-bc-theme="dark"] #bcSettings .bc-btn.bc-primary { color: #15181c; }
 }
 #bcExamples .bc-examples li:last-child { border-bottom: 0; }
 #bcExamples .bc-examples strong { display: block; font-weight: 600; }
-#bcExamples .bc-muted { display: block; color: var(--bc-muted); font-size: 13px; margin-top: 2px; }
-#bcExamples .bc-btn {
-    flex: none; border: 1px solid var(--bc-line); background: var(--bc-panel-2); color: var(--bc-fg); border-radius: 8px; padding: 6px 16px;
-    cursor: pointer; font: inherit;
-}
-#bcExamples .bc-btn.bc-primary { background: var(--bc-accent); border-color: var(--bc-accent); color: #fff; font-weight: 600; }
-html[data-bc-theme="dark"] #bcExamples .bc-btn.bc-primary { color: #15181c; }
+#bcExamples .bc-muted { display: block; margin-top: 2px; }
+#bcExamples .bc-btn { flex: none; padding: 6px 16px; }
 #bcExamples .bc-btn.bc-confirm { background: #d9534f; border-color: #d9534f; color: #fff; }
+
+/* ---- no connection to the BlockCore server (blockcore.js, checkServer) */
+#blockcoreLost {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6000; display: flex; align-items: center; gap: 12px;
+    max-width: calc(100vw - 32px); background: #fff; color: #333; border-radius: 10px; border-left: 4px solid #d9534f;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); padding: 10px 12px 10px 14px; font-size: 14px;
+}
+#blockcoreLost .bc-lost-icon { position: relative; flex: none; width: 20px; height: 20px; border-radius: 50%; background: #d9534f; }
+#blockcoreLost .bc-lost-icon::before, #blockcoreLost .bc-lost-icon::after {
+    content: ""; position: absolute; left: 9px; top: 4px; width: 2.5px; height: 12px; background: #fff; transform: rotate(45deg);
+}
+#blockcoreLost .bc-lost-icon::after { transform: rotate(-45deg); }
+#blockcoreLost .bc-lost-retry {
+    flex: none; border: 0; border-radius: 6px; padding: 5px 12px; background: #8ea60f; color: #fff; font-weight: 600; cursor: pointer;
+}
+html[data-bc-theme="dark"] #blockcoreLost { background: var(--bc-panel-2); color: var(--bc-fg); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6); }
+html[data-bc-theme="dark"] #blockcoreLost .bc-lost-retry { background: var(--bc-accent); color: #15181c; }
 
 /* ---- options */
 html.bc-no-watermark #blocklyDiv { background-image: none !important; }
@@ -354,6 +352,12 @@ html[data-bc-theme="dark"] select, html[data-bc-theme="dark"] input[type="text"]
 html[data-bc-theme="dark"] textarea {
     background-color: var(--bc-panel-2); color: var(--bc-fg); border-color: var(--bc-line);
 }
+/* fields in the lab's dialogs (e.g. the COM port): the lab's .input-group-addon and the modal styles are white */
+html[data-bc-theme="dark"] .modal .form-control, html[data-bc-theme="dark"] .modal select {
+    background-color: var(--bc-panel-2) !important; color: var(--bc-fg) !important; border-color: var(--bc-line);
+}
+html[data-bc-theme="dark"] .modal select option { background-color: var(--bc-panel-2); color: var(--bc-fg); }
+html[data-bc-theme="dark"] .input-group-addon { background: var(--bc-panel-2); color: var(--bc-muted); border-color: var(--bc-line); }
 html[data-bc-theme="dark"] .table, html[data-bc-theme="dark"] .bootstrap-table .table { color: var(--bc-fg); --bs-table-bg: var(--bc-panel); --bs-table-color: var(--bc-fg); }
 html[data-bc-theme="dark"] .table-hover > tbody > tr:hover > * { --bs-table-accent-bg: var(--bc-hover); color: var(--bc-fg); }
 html[data-bc-theme="dark"] .popover { background: var(--bc-panel-2); border-color: var(--bc-line); }

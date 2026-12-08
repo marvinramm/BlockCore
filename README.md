@@ -1,5 +1,7 @@
 # BlockCore
 
+![BlockCore – block programming for Arduino, offline](docs/images/banner.jpg)
+
 [![License: Apache 2.0](https://img.shields.io/badge/code-Apache%202.0-blue.svg)](LICENSE)
 [![License: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-lightgrey.svg)](docs/LICENSE)
 [![Release build](https://github.com/marvinramm/BlockCore/actions/workflows/windows_installer.yml/badge.svg)](../../actions/workflows/windows_installer.yml)
@@ -81,6 +83,15 @@ Programs are saved for a local user that BlockCore creates and logs in automatic
 (German / English) is switched in the **languages** menu and remembered.
 
 A step-by-step guide for students is in **[docs/GUIDE.md](docs/GUIDE.md)**.
+
+### Examples
+
+![Examples: a test program for every sensor](docs/images/examples.jpg)
+
+**Examples** in the menu bar opens a test program for every sensor (ultrasonic, colour sensor, gyro, joystick, DS18B20, line / infrared,
+button, potentiometer, light, DHT11, soil moisture, motion, rain, pulse, RFID, plain pins). Each one brings the robot configuration with
+its pins and prints all values twice per second: open it, press **▶**, then **robot → Serial Monitor**. **edit → Clean up** arranges the
+blocks of a program or a configuration; one **Ctrl + Z** puts them back.
 
 ### Serial monitor
 
@@ -266,7 +277,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED -cp "OpenRobertaServer/target/r
 
 | Version | Changes |
 |---|---|
-| 1.3 updates | **Examples** menu with a test program for every sensor (values in the serial monitor). **edit → Clean up** arranges the blocks. Ctrl+Z after ▶ or after opening a program no longer removes the whole program. The update check uses the release list of GitHub instead of the GitHub API (60 requests per hour and internet connection, used up quickly in a class room) and offers only releases whose installer is uploaded. Ultrasonic sensor: no echo (nothing in range) gives 400 cm instead of 0, so *if distance < 5 then stop* no longer stops all the time; it waits for the echo of the last measurement first. Hint at ▶ without a connected Arduino explains how to connect it (no link to the Open Roberta wiki) and is readable in the dark theme. Example program in `examples/` |
+| 1.3 updates | After the PC slept, BlockCore keeps working: the launcher no longer takes the lab window for closed while Edge restores it (it stopped the server, then nothing happened in the window); if the server is gone anyway, a note says so instead of silence. Less background load: no ping every 3 s, the COM ports are only listed while the window is visible. Port dialog: readable in the dark theme, labelled "COM port of the Arduino". New screenshots and banner. **Examples** menu with a test program for every sensor (values in the serial monitor). **edit → Clean up** arranges the blocks. Ctrl+Z after ▶ or after opening a program no longer removes the whole program. The update check uses the release list of GitHub instead of the GitHub API (60 requests per hour and internet connection, used up quickly in a class room) and offers only releases whose installer is uploaded. Ultrasonic sensor: no echo (nothing in range) gives 400 cm instead of 0, so *if distance < 5 then stop* no longer stops all the time; it waits for the echo of the last measurement first. Hint at ▶ without a connected Arduino explains how to connect it (no link to the Open Roberta wiki) and is readable in the dark theme. Example program in `examples/` |
 | 1.3 | **No database any more:** programs are files in `Documents/BlockCore` (visible, easy to back up and share; the programs of older versions are copied there automatically). Starts faster (about 1.1 s) and is smaller: Hibernate, the database layer, user accounts and e-mail removed (53 instead of 74 Java libraries, 17 instead of 33 MB). Every release contains the source code of the GPL / LGPL software (`BlockCore-third-party-sources.tar`) |
 | 1.2 | **Linux version** (`BlockCore-linux-x64.tar.gz`). Faster: start about 40 % faster (class data archive), compiling about 4 × faster from the second program on (precompiled headers), Nano uploads with the old bootloader without the failing first attempt; packages smaller (Windows installer ≈ 70 MB instead of 83 MB) – unused Java libraries, Arduino libraries of other robots and compiler parts removed. Licences of all included software in `THIRD-PARTY-NOTICES.md` (also in the packages and under *edit → Settings → Licenses*) |
 | 1.1 | Settings (edit → Settings) with dark theme (default), language, block size, grid, sounds, start board, serial monitor and update channel (stable / beta); new sensors MPU6050, analog joystick, DS18B20; pictures of the parts on the configuration blocks; ultrasonic sensor, TCS34725 and L293D motor also in the beginner toolbox; undo / redo with Ctrl+Z / Ctrl+Y; menus work after the window was small; everything that is not needed for the Arduino removed (other robots, simulation, neural network, connectors, other languages) |
