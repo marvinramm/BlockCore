@@ -72,6 +72,21 @@ function loadProgramFromXMLStart(name, xml, opt_callback) {
     }
 }
 
+/**
+ * a valid program name from the name of an imported file: "Line follower (2)" -> "Line_follower_2". Program names are Java identifiers
+ * (letters incl. umlauts, digits, _; not starting with a digit), "NEPOprog" is the empty standard program.
+ */
+function programNameOf(fileName) {
+    var name = String(fileName || '')
+        .replace(/[^A-Za-z0-9_äöüÄÖÜß]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 200);
+    if (!/^[A-Za-z_äöüÄÖÜß]/.test(name)) {
+        name = 'Program_' + name;
+    }
+    return name === 'NEPOprog' || name === 'Program_' ? 'Imported_program' : name;
+}
+
 function loadProgramFromXML(name, xml) {
     if (xml.search('<export') === -1) {
         xml =
@@ -93,7 +108,8 @@ function loadProgramFromXML(name, xml) {
 
             // on server side we only test case insensitive block names, displaying xml can still fail:
             result.programSaved = false;
-            result.name = 'NEPOprog';
+            // BlockCore: the name of the file, not "NEPOprog" (the empty standard program, which cannot be saved, only "saved as")
+            result.name = programNameOf(name);
             result.programShared = false;
             result.programTimestamp = '';
             var nameConfOld = GUISTATE_C.getConfigurationName();
@@ -104,6 +120,8 @@ function loadProgramFromXML(name, xml) {
                 GUISTATE_C.setProgram(result);
                 GUISTATE_C.setProgramXML(result.progXML);
                 GUISTATE_C.setConfigurationName('');
+                // not saved yet: "save" is offered right away
+                GUISTATE_C.setProgramSaved(false);
                 LOG.info('show program ' + GUISTATE_C.getProgramName());
             } catch (e) {
                 // restore old Program

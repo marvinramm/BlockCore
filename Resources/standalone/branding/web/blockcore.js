@@ -1418,10 +1418,68 @@
             }, 500);
             setupResizeFix();
             setupUndoRedo();
+            setupFirstSave();
             autoLogin(G, U);
             setupTick(G);
         });
     });
+
+    /* ------------------------------------------------------------------ saving a program that was never saved */
+
+    /*
+     * An imported program (or an example) gets the name of its file and can be saved right away. The server's "save" replaces a program
+     * of that name without asking, so the first "save" of a program that was never saved (no timestamp) is a "save as": if a program of
+     * that name exists already, BlockCore asks before it replaces it.
+     */
+    function setupFirstSave() {
+        modules(['program.controller', 'guiState.controller', 'program.model', 'message', 'log'], function (PC, G, PM, MSG, LOG) {
+            if (!PC.saveToServer || PC.saveToServer.blockcoreFirstSave) {
+                return;
+            }
+            var save = PC.saveToServer;
+            var firstSave = function () {
+                if (G.getProgramTimestamp() || G.isProgramStandard()) {
+                    return save.apply(this, arguments);
+                }
+                var name = G.getProgramName();
+                var account = G.getUserAccountName();
+                var program = window.Blockly.Xml.domToText(window.Blockly.Xml.workspaceToDom(G.getBlocklyWorkspace()));
+                var configName = !G.isConfigurationStandard() && !G.isConfigurationAnonymous() ? G.getConfigurationName() : undefined;
+                var configXml = G.isConfigurationAnonymous() ? G.getConfigurationXML() : undefined;
+                function saved(result) {
+                    if (result.rc === 'ok') {
+                        G.setProgramTimestamp(result.lastChanged);
+                        G.setProgramSaved(true);
+                        G.setConfigurationSaved(true);
+                        LOG.info('saved program ' + name + ' for the first time');
+                    }
+                    MSG.displayInformation(result, 'MESSAGE_EDIT_SAVE_PROGRAM', result.message, name);
+                }
+                PM.saveAsProgramToServer(name, account, program, configName, configXml, '', function (result) {
+                    if (result.rc === 'ok' || result.cause !== 'ORA_PROGRAM_SAVE_AS_ERROR_PROGRAM_EXISTS') {
+                        saved(result);
+                        return;
+                    }
+                    // a program of this name exists: replace it only if the user wants that
+                    $('#show-message-confirm').one('shown.bs.modal', function () {
+                        $('#confirm').off().on('click', function (event) {
+                            event.preventDefault();
+                            PM.saveProgramToServer(name, account, program, configName, configXml, result.lastChanged, saved);
+                        });
+                        $('#confirmCancel').off().on('click', function (event) {
+                            event.preventDefault();
+                            $('.modal').modal('hide');
+                        });
+                    });
+                    MSG.displayPopupMessage('ORA_PROGRAM_SAVE_AS_ERROR_PROGRAM_EXISTS',
+                        window.Blockly.Msg.POPUP_BACKGROUND_REPLACE || 'A program with the same name already exists! <br> Would you like to replace it?',
+                        window.Blockly.Msg.POPUP_REPLACE, window.Blockly.Msg.POPUP_CANCEL);
+                });
+            };
+            firstSave.blockcoreFirstSave = true;
+            PC.saveToServer = firstSave;
+        });
+    }
 
     /* ------------------------------------------------------------------ once per second, while the window is shown */
 
