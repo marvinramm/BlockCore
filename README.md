@@ -290,12 +290,22 @@ java --add-opens java.base/java.lang=ALL-UNNAMED -cp "OpenRobertaServer/target/r
 
 ## License
 
-© 2026 Marvin Ramm. Open source with attribution:
+BlockCore is **open source**:
 
-- Code: [Apache License 2.0](LICENSE), like the Open Roberta Lab it is based on
-- Documentation, images and the BlockCore logo: [CC BY 4.0](docs/LICENSE)
+| Part | License |
+|---|---|
+| Code | [Apache License 2.0](LICENSE), like the Open Roberta Lab it is based on |
+| Documentation, images and the BlockCore logo | [CC BY 4.0](docs/LICENSE) |
 
-Credit "BlockCore by Marvin Ramm" with a link to this repository. Details are in [LICENSING.md](LICENSING.md).
+| | |
+|---|---|
+| ✅ Private use, use in class and in schools | free |
+| ✅ Modifying and sharing it | free, if you keep the copyright notices and the [NOTICE](NOTICE) file, state your changes and credit "BlockCore by Marvin Ramm" with a link to this repository |
+| ✅ **Commercial use** | **allowed**, under the same conditions |
+
+Details are in [LICENSING.md](LICENSING.md).
+
+Copyright © 2026 Marvin Ramm
 
 BlockCore is based on the [Open Roberta Lab](https://github.com/OpenRoberta/openroberta-lab) © Fraunhofer IAIS (via
 [rosslight/openroberta-lab](https://github.com/rosslight/openroberta-lab), develop @ `40ef141`). "Roberta", "Open Roberta" and
