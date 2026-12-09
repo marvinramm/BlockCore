@@ -11,7 +11,8 @@
  * a good resolution. Reading never waits: the sensor delivers a new measurement every 154 ms, in between (and while a new gain settles)
  * the last measurement is returned again. So the blocks can be used in a fast loop, e.g. by a line follower. colour() classifies the reading as red, green, white or black; every other reading is reported as "none".
  *
- * The colour channels are compared after a white balance: the sensor sees much more green than red even on white paper (about 31 % red,
+ * Everything brighter than whiteMinPercent is white: white is the brightest surface, and its colour shifts with the room light. Below it the
+ * colour channels are compared after a white balance: the sensor sees much more green than red even on white paper (about 31 % red,
  * 45 % green, 39 % blue of the clear channel), so every channel is divided by its share on white first. A clear colour is recognised
  * before black, because a red or green surface may be dark, too.
  *
@@ -49,6 +50,11 @@ class TCS34725 {
         if ( this->c == 0 ) {
             return black;
         }
+        // white first: white is the brightest surface, and its colour depends on the room light (the sensor works without its LED).
+        // In warm light white paper looks red after the white balance (red 1.12 x green), so red was reported on white.
+        if ( light() > this->whiteMinPercent ) {
+            return white;
+        }
         // white balanced channels: 1.0 means "as much as on white paper"
         double red_ = this->r / (this->c * WHITE_RED);
         double green_ = this->g / (this->c * WHITE_GREEN);
@@ -65,9 +71,6 @@ class TCS34725 {
         }
         if ( light() < this->blackMaxPercent ) {
             return black;
-        }
-        if ( light() > this->whiteMinPercent ) {
-            return white;
         }
         return none;
     }
