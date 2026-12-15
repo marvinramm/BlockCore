@@ -109,4 +109,6 @@ stage_licences() {
     cp "$REPO_DIR/LICENSE" "$1/LICENSE.txt"
     cp "$REPO_DIR/NOTICE" "$1/NOTICE.txt"
     cp "$REPO_DIR/THIRD-PARTY-NOTICES.md" "$1/THIRD-PARTY-NOTICES.md"
+    # the GPL and LGPL require the licence text itself in the package, a link is not enough
+    cp -r "$REPO_DIR/licenses" "$1/licenses"
 }

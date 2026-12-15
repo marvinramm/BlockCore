@@ -1,8 +1,8 @@
 # Third-party software in BlockCore
 
 BlockCore ((c) 2026 Marvin Ramm, [Apache License 2.0](LICENSE)) contains and ships software of other authors. This file lists it with its
-licence. The licence texts are linked; the packages (installer, portable zip, Linux archive) contain this file, [`LICENSE`](LICENSE) and
-[`NOTICE`](NOTICE).
+licence. The full licence texts are in [`licenses/`](licenses/); the packages (installer, portable zip, Linux archive) contain that folder,
+this file, [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
 Thank you to all these projects.
 
@@ -96,14 +96,26 @@ sell boards with it): then the LGPL applies to the core part. Uploading to your 
 | Font Awesome | 4.7.0 | SIL OFL 1.1 (font), MIT (CSS) |
 | Typicons | 2.x | SIL OFL 1.1 |
 | Roboto, Caveat (fonts) | | Apache 2.0, SIL OFL 1.1 |
+| Board pictures `arduino_uno.svg`, `arduino_mega.svg` (`blockly/media/robots/`), made with [Fritzing](https://fritzing.org) (brd2svg) | | CC BY-SA 3.0 |
+
+The two board pictures come from the Open Roberta Lab, which adapted graphics of the [Fritzing parts library](https://github.com/fritzing/fritzing-parts).
+They stay under CC BY-SA 3.0, also when you reuse them outside of BlockCore.
 
 ## Licence texts
 
-- Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
-- GPL 2.0: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html, Classpath Exception: https://openjdk.org/legal/gplv2+ce.html
-- GPL 3.0: https://www.gnu.org/licenses/gpl-3.0.html, GCC Runtime Library Exception: https://www.gnu.org/licenses/gcc-exception-3.1.html
-- LGPL 2.1: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html, LGPL 3.0: https://www.gnu.org/licenses/lgpl-3.0.html
-- EPL 1.0: https://www.eclipse.org/legal/epl-v10.html, EDL 1.0: https://www.eclipse.org/org/documents/edl-v10.php
-- CDDL 1.0/1.1: https://opensource.org/licenses/CDDL-1.0, MPL 1.1: https://www.mozilla.org/MPL/1.1/
-- MIT: https://opensource.org/licenses/MIT, BSD 3-clause: https://opensource.org/licenses/BSD-3-Clause
-- SIL OFL 1.1: https://openfontlicense.org, zlib: https://zlib.net/zlib_license.html, CC BY 2.5: https://creativecommons.org/licenses/by/2.5/
+The full texts are in the folder [`licenses/`](licenses/) of the repository and of every package:
+
+| Licence | File |
+|---|---|
+| Apache 2.0 | [`Apache-2.0.txt`](licenses/Apache-2.0.txt) |
+| GPL 2.0, Classpath Exception | [`GPL-2.0.txt`](licenses/GPL-2.0.txt), [`Classpath-exception-2.0.txt`](licenses/Classpath-exception-2.0.txt) |
+| GPL 3.0, GCC Runtime Library Exception | [`GPL-3.0.txt`](licenses/GPL-3.0.txt), [`GCC-exception-3.1.txt`](licenses/GCC-exception-3.1.txt) |
+| LGPL 2.1, LGPL 3.0 | [`LGPL-2.1.txt`](licenses/LGPL-2.1.txt), [`LGPL-3.0.txt`](licenses/LGPL-3.0.txt) |
+| EPL 1.0 | [`EPL-1.0.txt`](licenses/EPL-1.0.txt) |
+| CDDL 1.0, CDDL 1.1 | [`CDDL-1.0.txt`](licenses/CDDL-1.0.txt), [`CDDL-1.1.txt`](licenses/CDDL-1.1.txt) |
+| MIT, BSD 3-clause, zlib, Unlicense | [`MIT.txt`](licenses/MIT.txt), [`BSD-3-Clause.txt`](licenses/BSD-3-Clause.txt), [`Zlib.txt`](licenses/Zlib.txt), [`Unlicense.txt`](licenses/Unlicense.txt) |
+| SIL OFL 1.1 | [`OFL-1.1.txt`](licenses/OFL-1.1.txt) |
+| CC BY 2.5, CC BY-SA 3.0 | [`CC-BY-2.5.txt`](licenses/CC-BY-2.5.txt), [`CC-BY-SA-3.0.txt`](licenses/CC-BY-SA-3.0.txt) |
+
+The MIT, BSD and zlib texts are templates; the copyright holders are named in the source code archive
+(`BlockCore-third-party-sources.tar`) and at the linked projects.
