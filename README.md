@@ -309,8 +309,8 @@ Details are in [LICENSING.md](LICENSING.md).
 
 Copyright © 2026 Marvin Ramm
 
-BlockCore is based on the [Open Roberta Lab](https://github.com/OpenRoberta/openroberta-lab) © Fraunhofer IAIS (via
-[rosslight/openroberta-lab](https://github.com/rosslight/openroberta-lab), develop @ `40ef141`). "Roberta", "Open Roberta" and
+BlockCore is based on the [Open Roberta Lab](https://github.com/OpenRoberta/openroberta-lab) © Fraunhofer IAIS (state
+of a fork, commit [`40ef141`](https://github.com/OpenRoberta/openroberta-lab/commit/40ef141a0cf4dd8f9f625706dc6b4cc8772cbb21)). "Roberta", "Open Roberta" and
 "Open Roberta Lab" are trademarks of the Fraunhofer Society; BlockCore is not an official Fraunhofer product and uses its own name and
 logo, as the [NOTICE](NOTICE) requires for modified versions. The packages also contain Eclipse Temurin (GPLv2 with Classpath
 Exception), avr-gcc / avr-libc (GPL / modified BSD), avrdude (GPLv2) and the Arduino core (LGPL); all included software and its licence is

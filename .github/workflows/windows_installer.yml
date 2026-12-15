@@ -25,6 +25,8 @@ jobs:
     steps:
       - name: Checkout the branch
         uses: actions/checkout@v4
+      - name: Check for blocked words
+        run: bash .github/scripts/check-release.sh
       - name: Setup Java JDK
         uses: actions/setup-java@v4
         with:

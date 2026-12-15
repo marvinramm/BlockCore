@@ -19,8 +19,8 @@ Testprogramme für jeden einzelnen Sensor gibt es direkt in BlockCore: **Beispie
 
 **File:** [`MiboRobotLinefollowerSimple.xml`](MiboRobotLinefollowerSimple.xml)
 
-Made for the [MiBo Educational Line Following Robot Kit](https://www.robotics-rosslight.de/shop/education-kits-robots-33/educational-line-following-robot-kit-2507)
-(rosslight robotics / MikroMINT e.V.): a Funduino UNO R3 (Arduino Uno compatible), an L293D motor driver, **4 infrared line sensors
+Made for the MiBo Educational Line Following Robot Kit
+(MikroMINT e.V.): a Funduino UNO R3 (Arduino Uno compatible), an L293D motor driver, **4 infrared line sensors
 TCRT5000**, 2 DC gear motors and a caster wheel. The program only uses these parts.
 
 ![The program](images/linefollower-program.jpg)
@@ -107,8 +107,8 @@ To see what a sensor reports, open **Examples → Infrared sensor (line / obstac
 
 **Datei:** [`MiboRobotLinefollowerSimple.xml`](MiboRobotLinefollowerSimple.xml)
 
-Gemacht für das [MiBo Educational Line Following Robot Kit](https://www.robotics-rosslight.de/shop/education-kits-robots-33/educational-line-following-robot-kit-2507)
-(rosslight robotics / MikroMINT e.V.): ein Funduino UNO R3 (kompatibel zum Arduino Uno), ein L293D-Motortreiber, **4 Infrarot-
+Gemacht für das MiBo Educational Line Following Robot Kit
+(MikroMINT e.V.): ein Funduino UNO R3 (kompatibel zum Arduino Uno), ein L293D-Motortreiber, **4 Infrarot-
 Liniensensoren TCRT5000**, 2 Getriebemotoren und ein Stützrad. Das Programm benutzt nur diese Teile.
 
 ![Das Programm](images/linefollower-program.jpg)
