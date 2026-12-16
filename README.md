@@ -21,7 +21,8 @@ for Windows or Linux that opens in its own window. On top it adds blocks for the
 | **Runs on** | Windows 10 / 11 (64 bit) and Linux (x86_64: Ubuntu 22.04, Debian 12, Fedora 36, Mint 21 or newer), no admin rights needed; opens as its own window (no browser tabs, no console) |
 | **Upload** | over the USB COM port with avrdude, port selected in the lab |
 | **Serial monitor** | own window: baud rate, timestamps, autoscroll, send line; pauses itself during an upload |
-| **Extra blocks** | TCS34725 colour sensor (red / green / white / black, light, RGB channels), MPU6050 gyro (tilt, rotation, acceleration), analog joystick, DS18B20 temperature probe, L293D motor shield (M1–M4) |
+| **Extra blocks** | TCS34725 colour sensor (red / green / white / black, any RAL colour by its number, light, RGB channels; measuring time, gain and averaging adjustable), MPU6050 gyro (tilt, rotation, acceleration), analog joystick, DS18B20 temperature probe, L293D motor shield (M1–M4) |
+| **Program tabs** | several programs open at once, each in its own tab with its robot configuration; kept after a restart |
 | **Look** | dark (default) or light theme, pictures of the parts on the configuration blocks, settings in *edit → Settings* |
 | **Languages** | English (default) and German, switchable in the program |
 | **Inside** | Open Roberta server with a trimmed Java 21 runtime, avr-gcc 7.3 (AVR5/AVR6 only), avrdude, Arduino AVR core |
@@ -93,6 +94,16 @@ button, potentiometer, light, DHT11, soil moisture, motion, rain, pulse, RFID, p
 its pins and prints all values twice per second: open it, press **▶**, then **robot → Serial Monitor**. **edit → Clean up** arranges the
 blocks of a program or a configuration; one **Ctrl + Z** puts them back.
 
+### Program tabs
+
+Next to **PROGRAM** and **ROBOT CONFIGURATION** every open program has a tab; **+** opens a new program in a new tab. Each tab keeps its
+program, robot configuration, board and undo history, a dot marks a program that is not saved. **×** (or a middle click) closes a tab –
+an unsaved one only after a second click. The tabs are still there after BlockCore was closed, unsaved programs included.
+
+**Export:** *edit → export program* saves the program as one `.xml` file. *Export all programs* gives a ZIP file only if there are
+several programs; a single program is saved as its `.xml` file.
+
+
 ### Serial monitor
 
 ![Serial monitor](docs/images/serial-monitor.jpg)
@@ -127,6 +138,26 @@ cannot classify is returned as grey.
 | colour | red `#cc0000`, green `#33cc00`, white `#ffffff`, black `#000000`, grey = unknown |
 | light | brightness (clear channel) in % |
 | red / green / blue | share of the channel in the measured light, in % |
+| RAL code | number of the nearest RAL Classic colour, e.g. `3020` (traffic red), `6018` (yellow green), `9010` (pure white); `0` = no RAL colour close enough |
+
+**RAL colours:** compare *RAL code* with a number, e.g. *if RAL code colour sensor F = 3020*. In the configuration block,
+*RAL colours* lists the colours to choose from, separated by spaces or commas (e.g. `3020 6018 9010 9005` for the colours of a track);
+empty means all 215 RAL Classic colours, which works for clearly different colours but confuses close shades. The reading is
+white-balanced, related to the brightness of white paper (*white brightness %*: the *light* value of white paper; 0 = 1.25 × *white above %*)
+and converted to CIELAB, the colour space of the RAL values; the nearest colour within *RAL tolerance* (colour distance, default 30)
+is returned. Lightness counts half, because it changes with the distance of the sensor. For good results measure *light* on white
+paper at the working distance and enter it as *white brightness %*, and list only the colours you use.
+
+**Measurement settings** (configuration block):
+
+| Setting | Values | Effect |
+|---|---|---|
+| measuring time | 24, 50, 101, **154**, 307, 614 ms | longer: more precise in dark places, new values less often |
+| gain | **automatic**, 1×, 4×, 16×, 60× | automatic adapts to dark and bright surfaces; a fixed gain gives constant behaviour |
+| average of measurements | **1**, 2, 4, 8 | steadier values, but slower to follow a change |
+
+*light* keeps its scale with every setting, so the thresholds stay valid.
+
 
 **Wiring (Uno / Nano):** VIN → 5V, GND → GND, SDA → **A4**, SCL → **A5**. On the Mega the I²C pins are 20 (SDA) and 21 (SCL), even though
 the configuration block shows A4 / A5. A4 and A5 are the only I²C pins of the Uno, so the configuration reports an error if another part
@@ -149,8 +180,8 @@ White is checked first, so *white above %* must lie above the light of your red 
 because a coloured surface can be dark, too. The factors were tuned with 61 readings of a real
 sensor (22 × green, 19 × red, 18 × black, 2 × white): all recognised.
 
-The driver is a small header ([`TCS34725.h`](RobotArdu/src/main/resources/arduino/TCS34725/TCS34725.h), 154 ms integration time,
-automatic gain 1× … 60×) and needs no Adafruit library. *light* keeps the scale of 4× gain and 50 ms, so the thresholds stay comparable.
+The driver is a small header ([`TCS34725.h`](RobotArdu/src/main/resources/arduino/TCS34725/TCS34725.h), 154 ms integration time and
+automatic gain 1× … 60× by default, the RAL table with 215 colours in flash memory) and needs no Adafruit library. *light* keeps the scale of 4× gain and 50 ms, so the thresholds stay comparable.
 The sensor needs light: the LED on the board must be on, about 1 cm distance, room light shaded. If *light* is below about 2 % on every
 surface, the sensor reports black. Only one sensor is possible (fixed I²C address `0x29`).
 
@@ -279,7 +310,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED -cp "OpenRobertaServer/target/r
 
 | Version | Changes |
 |---|---|
-| 1.3 updates | An imported program keeps the name of its file and can be saved right away (it was called "NEPOprog", which can only be saved as); its first save asks before it replaces a program of the same name. After the PC slept, BlockCore keeps working: the launcher no longer takes the lab window for closed while Edge restores it (it stopped the server, then nothing happened in the window); if the server is gone anyway, a note says so instead of silence. Less background load: no ping every 3 s, the COM ports are only listed while the window is visible. Port dialog: readable in the dark theme, labelled "COM port of the Arduino". New screenshots and banner. **Examples** menu with a test program for every sensor (values in the serial monitor). **edit → Clean up** arranges the blocks. Ctrl+Z after ▶ or after opening a program no longer removes the whole program. The update check uses the release list of GitHub instead of the GitHub API (60 requests per hour and internet connection, used up quickly in a class room) and offers only releases whose installer is uploaded. Ultrasonic sensor: no echo (nothing in range) gives 400 cm instead of 0, so *if distance < 5 then stop* no longer stops all the time; it waits for the echo of the last measurement first. Hint at ▶ without a connected Arduino explains how to connect it (no link to the Open Roberta wiki) and is readable in the dark theme. Example program in `examples/`. Colour sensor: white paper is no longer reported as red in warm room light (light above *white above %* is white, checked before red and green) |
+| 1.3 updates | **Colour sensor recognises RAL colours** (mode *RAL code*, list of RAL colours, tolerance, white brightness) and has new measurement settings: measuring time 24 – 614 ms, gain automatic or 1× – 60×, average of 1 – 8 measurements (existing programs behave as before). **Program tabs:** several programs open at once, kept after a restart. *Export all programs* with a single program gives its `.xml` file instead of a ZIP. An imported program keeps the name of its file and can be saved right away (it was called "NEPOprog", which can only be saved as); its first save asks before it replaces a program of the same name. After the PC slept, BlockCore keeps working: the launcher no longer takes the lab window for closed while Edge restores it (it stopped the server, then nothing happened in the window); if the server is gone anyway, a note says so instead of silence. Less background load: no ping every 3 s, the COM ports are only listed while the window is visible. Port dialog: readable in the dark theme, labelled "COM port of the Arduino". New screenshots and banner. **Examples** menu with a test program for every sensor (values in the serial monitor). **edit → Clean up** arranges the blocks. Ctrl+Z after ▶ or after opening a program no longer removes the whole program. The update check uses the release list of GitHub instead of the GitHub API (60 requests per hour and internet connection, used up quickly in a class room) and offers only releases whose installer is uploaded. Ultrasonic sensor: no echo (nothing in range) gives 400 cm instead of 0, so *if distance < 5 then stop* no longer stops all the time; it waits for the echo of the last measurement first. Hint at ▶ without a connected Arduino explains how to connect it (no link to the Open Roberta wiki) and is readable in the dark theme. Example program in `examples/`. Colour sensor: white paper is no longer reported as red in warm room light (light above *white above %* is white, checked before red and green) |
 | 1.3 | **No database any more:** programs are files in `Documents/BlockCore` (visible, easy to back up and share; the programs of older versions are copied there automatically). Starts faster (about 1.1 s) and is smaller: Hibernate, the database layer, user accounts and e-mail removed (53 instead of 74 Java libraries, 17 instead of 33 MB). Every release contains the source code of the GPL / LGPL software (`BlockCore-third-party-sources.tar`) |
 | 1.2 | **Linux version** (`BlockCore-linux-x64.tar.gz`). Faster: start about 40 % faster (class data archive), compiling about 4 × faster from the second program on (precompiled headers), Nano uploads with the old bootloader without the failing first attempt; packages smaller (Windows installer ≈ 70 MB instead of 83 MB) – unused Java libraries, Arduino libraries of other robots and compiler parts removed. Licences of all included software in `THIRD-PARTY-NOTICES.md` (also in the packages and under *edit → Settings → Licenses*) |
 | 1.1 | Settings (edit → Settings) with dark theme (default), language, block size, grid, sounds, start board, serial monitor and update channel (stable / beta); new sensors MPU6050, analog joystick, DS18B20; pictures of the parts on the configuration blocks; ultrasonic sensor, TCS34725 and L293D motor also in the beginner toolbox; undo / redo with Ctrl+Z / Ctrl+Y; menus work after the window was small; everything that is not needed for the Arduino removed (other robots, simulation, neural network, connectors, other languages) |

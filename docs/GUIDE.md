@@ -115,6 +115,15 @@ The sensor needs light: the LED on the sensor board must be on, and room light s
 percent of *light*, set **white above %** just below that value (e.g. 2.5) and **black below %** below the darkest colour.
 Red and green are recognised before black, so they work with little light, too.
 
+**RAL colours:** choose **RAL code** in the sensor block to get the number of a RAL colour, e.g. 3020 for traffic red, and compare it
+with a number block (0 = none found). Write the RAL colours you use into **RAL colours** in the configuration block, e.g.
+`3020 6018 9010 9005`; empty means all RAL colours. Measure *light* on white paper and enter it as **white brightness %**. If a
+colour is not found, raise **RAL tolerance** a little.
+
+**Measuring time, gain, average:** a longer measuring time and an average of several measurements give steadier values but react
+more slowly; keep 154 ms and 1 for a fast line follower.
+
+
 A4 and A5 must not be used by other parts. Put an ultrasonic sensor on **A0 / A1**, for example.
 
 ## Gyro sensor, joystick, temperature probe

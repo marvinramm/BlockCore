@@ -79,9 +79,15 @@ public class ArduinoConfigurationValidator {
         configurationComponents.stream().filter(component -> component.componentType.equals(SC.TCS34725)).forEach(sensor -> {
             String black = sensor.getOptProperty(Tcs34725ColorSensorHardware.BLACK_PROPERTY);
             String white = sensor.getOptProperty(Tcs34725ColorSensorHardware.WHITE_PROPERTY);
+            String whiteReference = sensor.getOptProperty(Tcs34725ColorSensorHardware.WHITE_REFERENCE_PROPERTY);
+            String tolerance = sensor.getOptProperty(Tcs34725ColorSensorHardware.TOLERANCE_PROPERTY);
             if ( (black != null && !Tcs34725ColorSensorHardware.isValidThreshold(black))
-                || (white != null && !Tcs34725ColorSensorHardware.isValidThreshold(white)) ) {
+                || (white != null && !Tcs34725ColorSensorHardware.isValidThreshold(white))
+                || (whiteReference != null && !whiteReference.trim().isEmpty() && !Tcs34725ColorSensorHardware.isValidThreshold(whiteReference))
+                || (tolerance != null && !tolerance.trim().isEmpty() && !Tcs34725ColorSensorHardware.isValidThreshold(tolerance)) ) {
                 addConfigurationError(sensor, "CONFIGURATION_ERROR_TCS34725_THRESHOLD");
+            } else if ( !Tcs34725ColorSensorHardware.isValidRalList(sensor.getOptProperty(Tcs34725ColorSensorHardware.RAL_PROPERTY)) ) {
+                addConfigurationError(sensor, "CONFIGURATION_ERROR_TCS34725_RAL");
             }
         });
     }

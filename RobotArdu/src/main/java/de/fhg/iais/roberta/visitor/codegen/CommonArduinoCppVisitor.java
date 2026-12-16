@@ -306,6 +306,9 @@ public abstract class CommonArduinoCppVisitor extends NepoArduinoCppVisitor impl
             case "BLUECHANNEL":
                 this.src.add(sensor, ".bluePercent()");
                 break;
+            case "RALCODE":
+                this.src.add(sensor, ".ralCode()");
+                break;
             default:
                 throw new DbcException("Invalid mode for TCS34725 colour sensor: " + tcs34725ColorSensor.getMode());
         }
@@ -999,7 +1002,13 @@ public abstract class CommonArduinoCppVisitor extends NepoArduinoCppVisitor impl
                     nlIndent();
                     break;
                 case SC.TCS34725:
-                    this.src.add("TCS34725 _tcs34725_", blockName, "(", Tcs34725ColorSensorHardware.getBlackThreshold(cc), ", ", Tcs34725ColorSensorHardware.getWhiteThreshold(cc), ");");
+                    // the RAL colours to choose from (none: all), in program memory
+                    String ralArray = "_tcs34725_" + blockName + "_ral";
+                    if ( !Tcs34725ColorSensorHardware.getRalCodes(cc).isEmpty() ) {
+                        this.src.add("const uint16_t ", ralArray, "[] PROGMEM = {", Tcs34725ColorSensorHardware.getRalArrayValues(cc), "};");
+                        nlIndent();
+                    }
+                    this.src.add("TCS34725 _tcs34725_", blockName, "(", Tcs34725ColorSensorHardware.getConstructorArguments(cc, ralArray), ");");
                     nlIndent();
                     break;
                 case SC.MPU6050:

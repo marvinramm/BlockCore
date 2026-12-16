@@ -1,6 +1,7 @@
 package de.fhg.iais.roberta.javaServer.restServices.local;
 
 import java.io.ByteArrayOutputStream;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
@@ -297,6 +298,19 @@ public class LocalProgramController {
         }
         try {
             LocalProgramStore store = LocalProgramStore.get();
+            List<Entry> programs = store.listPrograms();
+            if ( programs.size() == 1 ) {
+                // only one program: the program file itself, not a zip file with one file in it
+                String name = programs.get(0).name;
+                byte[] program = Files.readAllBytes(store.getDir().resolve(name + ".xml"));
+                // names may contain umlauts: an ASCII name for old browsers, the real one encoded (RFC 6266)
+                String asciiName = name.replaceAll("[^A-Za-z0-9_]", "_");
+                String utf8Name = URLEncoder.encode(name + ".xml", "UTF-8").replace("+", "%20");
+                return Response
+                    .ok(program, "application/xml")
+                    .header("Content-Disposition", "attachment; filename=\"" + asciiName + ".xml\"; filename*=UTF-8''" + utf8Name)
+                    .build();
+            }
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try ( ZipOutputStream zip = new ZipOutputStream(bytes, StandardCharsets.UTF_8) ) {
                 for ( Entry program : store.listPrograms() ) {

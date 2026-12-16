@@ -1420,9 +1420,353 @@
             setupUndoRedo();
             setupFirstSave();
             autoLogin(G, U);
+            try {
+                setupProgramTabs(G);
+            } catch (e) {
+                window.console && console.error('BlockCore: program tabs', e);
+            }
             setupTick(G);
         });
     });
+
+    /* ------------------------------------------------------------------ program tabs */
+
+    var TABS_KEY = 'blockcore.tabs';
+    var TABS_TEXT = {
+        de: { add: 'Neues Programm in einem neuen Tab', close: 'Tab schließen', unsaved: 'nicht gespeichert',
+            confirmClose: 'Nicht gespeichert: noch einmal klicken, um den Tab zu schließen' },
+        en: { add: 'New program in a new tab', close: 'Close tab', unsaved: 'not saved',
+            confirmClose: 'Not saved: click again to close the tab' }
+    };
+
+    /*
+     * Several programs open at the same time, each in its own tab next to "program" and "robot configuration". A tab keeps its program,
+     * its robot configuration, the board, the name, whether it is saved, and (while BlockCore runs) its undo history. Only the tab that
+     * is shown lives in the lab; switching takes a snapshot of it and loads the other one. Everything the lab does (open, new, save,
+     * import, examples) happens in the tab that is shown. The tabs are kept in localStorage, so they are there again after a restart,
+     * with unsaved programs.
+     */
+    var programTabs = { list: [], active: 0, busy: false, nextId: 1, ticks: 0 };
+
+    function tabsText(G) {
+        return TABS_TEXT[language(G)] || TABS_TEXT.en;
+    }
+
+    function newTabId() {
+        return 't' + Date.now().toString(36) + (programTabs.nextId++);
+    }
+
+    /* the state of the lab as a tab; with the undo history, if withUndo */
+    function snapshotTab(G, tab, withUndo) {
+        var B = window.Blockly;
+        var ws = G.getBlocklyWorkspace();
+        var bws = G.getBricklyWorkspace();
+        if (!ws) {
+            return tab;
+        }
+        tab.robot = G.getRobot();
+        tab.name = G.getProgramName();
+        tab.timestamp = G.getProgramTimestamp() || '';
+        tab.progXml = B.Xml.domToText(B.Xml.workspaceToDom(ws));
+        tab.confXml = bws ? B.Xml.domToText(B.Xml.workspaceToDom(bws)) : G.getConfigurationXML();
+        tab.confName = G.getConfigurationName() || '';
+        tab.programSaved = !!G.isProgramSaved();
+        tab.confSaved = !!G.isConfigurationSaved();
+        if (withUndo && ws.undoStack_) {
+            tab.undo = ws.undoStack_.slice();
+            tab.redo = ws.redoStack_.slice();
+        }
+        return tab;
+    }
+
+    function storeTabs() {
+        try {
+            var list = programTabs.list.map(function (tab) {
+                return {
+                    id: tab.id, robot: tab.robot, name: tab.name, timestamp: tab.timestamp, progXml: tab.progXml, confXml: tab.confXml,
+                    confName: tab.confName, programSaved: tab.programSaved, confSaved: tab.confSaved
+                };
+            });
+            localStorage.setItem(TABS_KEY, JSON.stringify({ active: programTabs.active, list: list }));
+        } catch (e) {
+            // storage full or not available: the tabs live on until BlockCore is closed
+        }
+    }
+
+    function loadStoredTabs() {
+        try {
+            var stored = JSON.parse(localStorage.getItem(TABS_KEY) || 'null');
+            if (stored && Array.isArray(stored.list) && stored.list.length) {
+                var list = stored.list.filter(function (tab) {
+                    return tab && typeof tab.progXml === 'string' && typeof tab.confXml === 'string' && tab.progXml && tab.confXml;
+                });
+                if (list.length) {
+                    var active = Math.min(Math.max(0, stored.active | 0), list.length - 1);
+                    return { list: list, active: active };
+                }
+            }
+        } catch (e) {
+            // broken data: start with one tab
+        }
+        return null;
+    }
+
+    /* shows the tab in the lab (switches the board first, if it has another one) */
+    function showTab(G, tab, done) {
+        modules(['configuration.controller', 'program.controller', 'robot.controller'], function (CC, PC, RC) {
+            function load() {
+                try {
+                    CC.configurationToBricklyWorkspace(tab.confXml);
+                    G.setConfigurationXML(tab.confXml);
+                    G.setConfigurationName(tab.confName);
+                    $('#tabConfigurationName').text(tab.confName);
+                    PC.programToBlocklyWorkspace(tab.progXml);
+                    G.setProgram({ rc: 'ok', name: tab.name, programShared: false, lastChanged: tab.timestamp });
+                    G.setProgramXML(tab.progXml);
+                    G.setProgramSaved(tab.programSaved);
+                    G.setConfigurationSaved(tab.confSaved);
+                } catch (e) {
+                    window.console && console.error('BlockCore: tab could not be shown', e);
+                }
+                // after the lab cleared the history of the loaded program (patchClearForUndo): the tab's own history
+                setTimeout(function () {
+                    var ws = G.getBlocklyWorkspace();
+                    if (ws && tab.undo && ws.undoStack_) {
+                        ws.undoStack_.length = 0;
+                        Array.prototype.push.apply(ws.undoStack_, tab.undo);
+                        ws.redoStack_.length = 0;
+                        Array.prototype.push.apply(ws.redoStack_, tab.redo || []);
+                    }
+                    // loading may have marked the program or the configuration as changed
+                    G.setProgramSaved(tab.programSaved);
+                    G.setConfigurationSaved(tab.confSaved);
+                    done && done();
+                }, 60);
+            }
+            if (tab.robot && tab.robot !== G.getRobot()) {
+                RC.switchRobot(tab.robot, {}, true, function () {
+                    markActive(G);
+                    load();
+                });
+            } else {
+                load();
+            }
+        });
+    }
+
+    function switchToTab(G, index) {
+        if (programTabs.busy || index === programTabs.active || !programTabs.list[index]) {
+            return;
+        }
+        programTabs.busy = true;
+        snapshotTab(G, programTabs.list[programTabs.active], true);
+        programTabs.active = index;
+        renderTabs(G);
+        showTab(G, programTabs.list[index], function () {
+            programTabs.busy = false;
+            storeTabs();
+            renderTabs(G);
+        });
+    }
+
+    function addTab(G) {
+        if (programTabs.busy) {
+            return;
+        }
+        programTabs.busy = true;
+        snapshotTab(G, programTabs.list[programTabs.active], true);
+        modules(['program.controller'], function (PC) {
+            // a new program with the robot configuration of the tab before (like "new" in the edit menu)
+            PC.newProgram(true);
+            setTimeout(function () {
+                var tab = snapshotTab(G, { id: newTabId() }, true);
+                programTabs.list.push(tab);
+                programTabs.active = programTabs.list.length - 1;
+                programTabs.busy = false;
+                storeTabs();
+                renderTabs(G);
+            }, 80);
+        });
+    }
+
+    function closeTab(G, index) {
+        if (programTabs.busy || programTabs.list.length < 2) {
+            return;
+        }
+        var wasActive = index === programTabs.active;
+        programTabs.list.splice(index, 1);
+        if (index < programTabs.active || (wasActive && programTabs.active >= programTabs.list.length)) {
+            programTabs.active--;
+        }
+        if (!wasActive) {
+            storeTabs();
+            renderTabs(G);
+            return;
+        }
+        programTabs.busy = true;
+        renderTabs(G);
+        showTab(G, programTabs.list[programTabs.active], function () {
+            programTabs.busy = false;
+            storeTabs();
+            renderTabs(G);
+        });
+    }
+
+    /* an unchanged new program: closing it loses nothing */
+    function isEmptyTab(tab) {
+        return tab.programSaved !== false || (tab.name === 'NEPOprog' && !/<block[^>]*type="(?!robControls_start|robControls_loopForever)/.test(tab.progXml || ''));
+    }
+
+    function renderTabs(G) {
+        var bar = document.getElementById('bcProgramTabs');
+        var t = tabsText(G);
+        if (!bar) {
+            var navigation = document.getElementById('tabNavigation');
+            if (!navigation) {
+                return;
+            }
+            bar = document.createElement('ul');
+            bar.id = 'bcProgramTabs';
+            bar.className = 'navbar-nav';
+            bar.setAttribute('role', 'tablist');
+            navigation.appendChild(bar);
+            bar.addEventListener('click', function (event) {
+                var target = event.target;
+                var item = target.closest && target.closest('[data-tab]');
+                if (target.closest && target.closest('.bc-tab-add')) {
+                    event.preventDefault();
+                    addTab(G);
+                    return;
+                }
+                if (!item) {
+                    return;
+                }
+                event.preventDefault();
+                var index = programTabs.list.findIndex(function (tab) {
+                    return tab.id === item.getAttribute('data-tab');
+                });
+                if (index < 0) {
+                    return;
+                }
+                var close = target.closest('.bc-tab-close');
+                if (close) {
+                    var tab = programTabs.list[index];
+                    if (index === programTabs.active) {
+                        snapshotTab(G, tab, false);
+                    }
+                    if (!isEmptyTab(tab) && !close.classList.contains('bc-confirm')) {
+                        // not saved: a second click closes it
+                        close.classList.add('bc-confirm');
+                        close.title = tabsText(G).confirmClose;
+                        setTimeout(function () {
+                            close.classList.remove('bc-confirm');
+                            close.title = tabsText(G).close;
+                        }, 3000);
+                        return;
+                    }
+                    closeTab(G, index);
+                    return;
+                }
+                switchToTab(G, index);
+            });
+            // middle click closes a tab, like in a browser
+            bar.addEventListener('auxclick', function (event) {
+                var item = event.button === 1 && event.target.closest && event.target.closest('[data-tab]');
+                if (item) {
+                    event.preventDefault();
+                    var close = item.querySelector('.bc-tab-close');
+                    close && close.click();
+                }
+            });
+        }
+        var html = programTabs.list.map(function (tab, index) {
+            var active = index === programTabs.active;
+            var unsaved = tab.programSaved === false || tab.confSaved === false;
+            var name = String(tab.name || 'NEPOprog');
+            return '<li class="nav-item bc-tab' + (active ? ' active' : '') + (programTabs.busy ? ' busy' : '') + '" data-tab="' + escapeHtml(tab.id) + '">' +
+                '<a class="nav-link" href="#" role="tab" title="' + escapeHtml(name + (unsaved ? ' (' + t.unsaved + ')' : '')) + '">' +
+                '<span class="bc-tab-name">' + escapeHtml(name) + '</span>' +
+                (unsaved ? '<span class="bc-tab-dot" aria-label="' + escapeHtml(t.unsaved) + '">●</span>' : '') +
+                (programTabs.list.length > 1 ? '<span class="bc-tab-close" role="button" title="' + escapeHtml(t.close) + '">×</span>' : '') +
+                '</a></li>';
+        }).join('');
+        html += '<li class="nav-item bc-tab-add"><a class="nav-link" href="#" role="button" title="' + escapeHtml(t.add) + '">+</a></li>';
+        if (bar.innerHTML !== html) {
+            bar.innerHTML = html;
+        }
+    }
+
+    function escapeHtml(text) {
+        return String(text).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    /* once per second (setupTick): name and "saved" of the tab that is shown; every 10 seconds into localStorage */
+    function tickTabs(G) {
+        if (programTabs.busy || !programTabs.list.length) {
+            return;
+        }
+        var tab = programTabs.list[programTabs.active];
+        var name = G.getProgramName();
+        var programSaved = !!G.isProgramSaved();
+        var confSaved = !!G.isConfigurationSaved();
+        if (tab.name !== name || tab.programSaved !== programSaved || tab.confSaved !== confSaved || tab.robot !== G.getRobot()) {
+            tab.name = name;
+            tab.programSaved = programSaved;
+            tab.confSaved = confSaved;
+            tab.robot = G.getRobot();
+            renderTabs(G);
+        }
+        if (++programTabs.ticks % 10 === 0) {
+            snapshotTab(G, tab, false);
+            storeTabs();
+        }
+    }
+
+    function setupProgramTabs(G) {
+        if (document.getElementById('bcProgramTabs')) {
+            return;
+        }
+        var stored = loadStoredTabs();
+        // the program the lab shows at the start (a new one, or one the lab was opened with)
+        var current = function () {
+            return snapshotTab(G, { id: newTabId() }, false);
+        };
+        function persistOnLeave() {
+            if (!programTabs.busy && programTabs.list[programTabs.active]) {
+                snapshotTab(G, programTabs.list[programTabs.active], false);
+                storeTabs();
+            }
+        }
+        window.addEventListener('pagehide', persistOnLeave);
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) {
+                persistOnLeave();
+            }
+        });
+        // wait until the lab has drawn its start program, then show the tabs of the last time
+        programTabs.busy = true;
+        setTimeout(function () {
+            var start = current();
+            var untouched = start.name === 'NEPOprog' && start.programSaved && isEmptyTab(start);
+            if (stored && untouched) {
+                programTabs.list = stored.list;
+                programTabs.active = stored.active;
+                renderTabs(G);
+                showTab(G, programTabs.list[programTabs.active], function () {
+                    programTabs.busy = false;
+                    renderTabs(G);
+                });
+                return;
+            }
+            programTabs.list = stored ? stored.list.concat([start]) : [start];
+            programTabs.active = programTabs.list.length - 1;
+            programTabs.busy = false;
+            storeTabs();
+            renderTabs(G);
+        }, 700);
+    }
 
     /* ------------------------------------------------------------------ saving a program that was never saved */
 
@@ -1502,6 +1846,11 @@
             markActive(G);
             updateMenuTexts(G);
             applyBlockScale(false);
+            try {
+                tickTabs(G);
+            } catch (e) {
+                // the tabs are not ready yet
+            }
             if (late) {
                 checkServer(G);
             }

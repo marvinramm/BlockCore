@@ -54,10 +54,54 @@ public class Tcs34725ColorSensorHardwareTest {
         assertFalse(Tcs34725ColorSensorHardware.isValidThreshold(null));
     }
 
+    @Test
+    public void defaultSettingsKeepTheOldConstructor() {
+        ConfigurationComponent sensor = sensorWithThresholds("2.7", "2.7");
+        assertEquals("2.7, 2.7", Tcs34725ColorSensorHardware.getConstructorArguments(sensor, "_tcs34725_F_ral"));
+        Map<String, String> properties = new HashMap<>(sensor.getComponentProperties());
+        properties.put(Tcs34725ColorSensorHardware.TIME_PROPERTY, "154");
+        properties.put(Tcs34725ColorSensorHardware.GAIN_PROPERTY, "0");
+        properties.put(Tcs34725ColorSensorHardware.SAMPLES_PROPERTY, "1");
+        properties.put(Tcs34725ColorSensorHardware.WHITE_REFERENCE_PROPERTY, "0");
+        properties.put(Tcs34725ColorSensorHardware.TOLERANCE_PROPERTY, "30");
+        properties.put(Tcs34725ColorSensorHardware.RAL_PROPERTY, "");
+        sensor = sensorWith(properties);
+        assertEquals("2.7, 2.7", Tcs34725ColorSensorHardware.getConstructorArguments(sensor, "_tcs34725_F_ral"));
+    }
+
+    @Test
+    public void settingsAndRalColoursAreGenerated() {
+        ConfigurationComponent sensor = sensorWithThresholds("2.7", "4");
+        Map<String, String> properties = new HashMap<>(sensor.getComponentProperties());
+        properties.put(Tcs34725ColorSensorHardware.TIME_PROPERTY, "307");
+        properties.put(Tcs34725ColorSensorHardware.GAIN_PROPERTY, "16");
+        properties.put(Tcs34725ColorSensorHardware.SAMPLES_PROPERTY, "4");
+        properties.put(Tcs34725ColorSensorHardware.WHITE_REFERENCE_PROPERTY, "5,5");
+        properties.put(Tcs34725ColorSensorHardware.TOLERANCE_PROPERTY, "25");
+        properties.put(Tcs34725ColorSensorHardware.RAL_PROPERTY, "RAL 3020, 6018 9010;9005 3020");
+        sensor = sensorWith(properties);
+        assertEquals("2.7, 4.0, 307, 16, 4, 5.5, 25, _tcs34725_F_ral, 4", Tcs34725ColorSensorHardware.getConstructorArguments(sensor, "_tcs34725_F_ral"));
+        assertEquals("3020, 6018, 9010, 9005", Tcs34725ColorSensorHardware.getRalArrayValues(sensor));
+    }
+
+    @Test
+    public void ralListValidation() {
+        assertTrue(Tcs34725ColorSensorHardware.isValidRalList(null));
+        assertTrue(Tcs34725ColorSensorHardware.isValidRalList(" "));
+        assertTrue(Tcs34725ColorSensorHardware.isValidRalList("3020 6018"));
+        assertTrue(Tcs34725ColorSensorHardware.isValidRalList("RAL 2017"));
+        assertFalse(Tcs34725ColorSensorHardware.isValidRalList("3020 1234"));
+        assertFalse(Tcs34725ColorSensorHardware.isValidRalList("99999999999"));
+    }
+
     private static ConfigurationComponent sensorWithThresholds(String black, String white) {
         Map<String, String> properties = new HashMap<>();
         properties.put(Tcs34725ColorSensorHardware.BLACK_PROPERTY, black);
         properties.put(Tcs34725ColorSensorHardware.WHITE_PROPERTY, white);
+        return sensorWith(properties);
+    }
+
+    private static ConfigurationComponent sensorWith(Map<String, String> properties) {
         return new ConfigurationComponent(SC.TCS34725, "CONFIGURATION_SENSOR", "F", "F", properties);
     }
 }
